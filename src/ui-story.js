@@ -9,27 +9,30 @@
 
   /* ── 도형 지도(120 × 90 칸) ── */
   const MW = 120, MH = 90;
+  // 땅: tang 당나라 / wa 왜 / n 북쪽(발해) / s 가운데(송악·철원 — 궁예의 나라, 고려) / b 서남(후백제) / l 동남(신라)
   const LAND = {
     tang: [[0, 0], [40, 0], [44, 8], [42, 16], [36, 18], [30, 14], [24, 18], [22, 26], [28, 32], [38, 34], [46, 38], [42, 44], [32, 46], [22, 44], [14, 50], [8, 60], [0, 64]],
     wa: [[100, 90], [104, 82], [112, 78], [120, 72], [120, 90]],
     n: [[40, 0], [120, 0], [120, 6], [104, 12], [92, 22], [86, 32], [88, 37], [63, 39], [57, 33], [59, 26], [52, 24], [46, 26], [44, 18], [42, 16], [44, 8]],
-    s: [[63, 39], [88, 37], [90, 45], [64, 48], [60, 44]],
-    l: [[90, 45], [92, 56], [93, 68], [90, 78], [82, 84], [77, 85], [75, 72], [73, 60], [64, 57], [62, 53], [64, 48]],
-    b: [[64, 57], [73, 60], [75, 72], [77, 85], [72, 86], [64, 82], [59, 76], [61, 70], [60, 62]],
+    s: [[63, 39], [88, 37], [90, 45], [92, 56], [80, 59], [76, 62], [70, 60], [64, 57], [62, 53], [64, 48], [60, 44]],
+    b: [[64, 57], [70, 60], [76, 62], [77, 72], [78, 85], [72, 86], [64, 82], [59, 76], [61, 70], [60, 62]],
+    l: [[92, 56], [93, 68], [90, 78], [82, 84], [78, 85], [77, 72], [76, 62], [80, 59]],
   };
   // 땅 사이의 경계선(두 땅의 주인이 다를 때만 긋는다)
   const BORDER = [
     ['tang', 'n', [[40, 0], [44, 8], [42, 16]]], ['n', 's', [[63, 39], [88, 37]]],
-    ['s', 'l', [[90, 45], [64, 48]]], ['l', 'b', [[64, 57], [73, 60], [75, 72], [77, 85]]],
+    ['s', 'b', [[64, 57], [70, 60], [76, 62]]], ['s', 'l', [[76, 62], [80, 59], [92, 56]]], ['b', 'l', [[76, 62], [77, 72], [78, 85]]],
   ];
-  const HOME = { n: 'gogu', s: 'gogu', b: 'baek', l: 'silla' };
-  const COL = { gogu: '#cf6242', baek: '#3fae7a', silla: '#3f86e0', tang: '#8f7fc0', balhae: '#c9a03c', gone: '#4b5665', wa: '#39424f' };
-  const LIGHT = { gogu: '#ffd0c2', baek: '#c9f5dd', silla: '#c8e4ff', tang: '#e2d8ff', wa: '#d5dbe3' };
-  const NAME = { gogu: '고구려', baek: '백제', silla: '신라', balhae: '발해' };
-  const LABEL = { n: [88, 17], b: [68, 76], l: [86, 60] };
+  // 따로 적지 않으면 남북국 때의 모습이다: 북쪽은 발해, 나머지는 신라
+  const HOME = { n: 'balhae', s: 'silla', b: 'silla', l: 'silla' };
+  const COL = { balhae: '#9a8fd0', silla: '#3f86e0', hubaek: '#3fae7a', taebong: '#b9604c', goryeo: '#f0983c', tang: '#5d6577', gone: '#4b5665', wa: '#39424f' };
+  const LIGHT = { balhae: '#e2d8ff', silla: '#c8e4ff', hubaek: '#c9f5dd', taebong: '#ffd0c2', goryeo: '#ffe2b8', tang: '#d5dbe3', wa: '#d5dbe3' };
+  const NAME = { balhae: '발해', silla: '신라', hubaek: '후백제', taebong: '태봉', goryeo: '고려' };
+  // 나라 이름을 적는 자리. 한 나라가 여러 땅을 가졌으면 앞에 적힌 땅에 한 번만 적는다
+  const LABEL = [['n', [88, 17]], ['l', [85, 70]], ['b', [68, 75]], ['s', [77, 50]]];
   const PLACE = {
-    geumseong: [89, 72], daeya: [80, 71], sabi: [67, 67], geumgang: [61, 69], pyongyang: [66, 42], maeso: [72, 49],
-    hangang: [74, 59], shandong: [45, 40], liaodong: [45, 15], wa: [104, 86],
+    cheonmun: [66, 12], songak: [66, 48], cheorwon: [75, 45], naju: [65, 79], wansan: [69, 68], seorabeol: [89, 72],
+    sahwajin: [81, 63], aphae: [59, 80], cheonghae: [69, 87], deokjin: [64, 82],
   };
 
   function mapCanvas(cfg, w) {
@@ -44,18 +47,18 @@
     for (const r in LAND) { path(LAND[r], true); c.lineWidth = 2; c.strokeStyle = '#0b1017'; c.stroke(); }
     for (const r in LAND) { path(LAND[r], true); c.fillStyle = c.strokeStyle = COL[own[r]]; c.fill(); c.lineWidth = 0.5; c.stroke(); }
     for (const b of BORDER) if (own[b[0]] !== own[b[1]]) { path(b[2]); c.lineWidth = 1; c.strokeStyle = '#0b1017'; c.stroke(); }
-    if (cfg.claim) { path(LAND.l, true); c.setLineDash([2.4, 1.8]); c.lineWidth = 1.4; c.strokeStyle = LIGHT.tang; c.stroke(); c.setLineDash([]); }
 
     const text = (s, x, y, size, col, align) => {
       c.font = '800 ' + size + 'px system-ui, sans-serif'; c.textAlign = align || 'center'; c.textBaseline = 'middle';
       c.lineWidth = size * 0.3; c.strokeStyle = 'rgba(8, 12, 18, .8)'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y);
     };
-    text('당나라', 17, 27, 6.5, '#fff');
-    text('왜', 113, 85, 5, '#9aa8ba');
-    for (const r in LABEL) {
-      const o = own[r], home = HOME[r];
-      if (o === home || o === 'balhae') text(NAME[o], LABEL[r][0], LABEL[r][1], 6.5, '#fff');
-      else if (o !== 'silla') text('옛 ' + NAME[home], LABEL[r][0], LABEL[r][1], 5, '#c3ccd8');
+    if (cfg.tang) text('당나라', 17, 27, 6.5, '#fff');
+    const named = {};
+    for (const [r, at] of LABEL) {
+      const o = own[r];
+      if (named[o] || !NAME[o]) continue;
+      named[o] = true;
+      text((cfg.names && cfg.names[o]) || NAME[o], at[0], at[1], 6.5, '#fff');
     }
     for (const a of cfg.arrows || []) {
       // 넷째 값이 있으면 그 점 쪽으로 휜다(뱃길이 땅을 가로지르지 않게)
@@ -81,7 +84,7 @@
   function whoRow(ids) {
     return el('div', { class: 'sv-who n' + ids.length }, ids.map((id) => {
       const H = PK.HEROES[id], E = PK.ENEMIES[id];
-      return el('figure', null, R.icon(H ? 'hero' : 'enemy', id, 56), el('figcaption', null, el('b', { text: (H || E).name }), el('small', { text: H ? H.from : '당나라' })));
+      return el('figure', null, R.icon(H ? 'hero' : 'enemy', id, 56), el('figcaption', null, el('b', { text: (H || E).name }), el('small', { text: H ? H.from : E.from || '' })));
     }));
   }
   // 지나온 일은 밝게, 지금 싸우는 일에는 표시를 붙인다
@@ -97,7 +100,7 @@
   /* ── 장면 ── */
   const seen = (id) => !!Save.data.tips['st_' + id];
   const open = (id) => !ST.scenes[id].after || Save.cleared(ST.scenes[id].after);
-  // 이 스테이지를 이기고 나갈 때 보여 줄, 아직 안 본 장면
+  // 이 판을 이기고 나갈 때 보여 줄, 아직 안 본 장면
   function afterClear(sid) {
     for (const id of ST.order) if (ST.scenes[id].onClear === sid && !seen(id)) return id;
     return null;
@@ -154,13 +157,13 @@
         list.appendChild(el('button', { class: 'book-scene' + (can ? '' : ' lock') + (can && !seen(id) ? ' new' : ''), type: 'button', disabled: !can,
           onclick: () => { PK.audio.play('ui'); play(id, draw); } },
           el('b', { text: can ? sc.name : '???' }),
-          el('small', { text: can ? sc.pages.length + '쪽' + (seen(id) ? '' : ' · 새 이야기') : sc.after + '번 스테이지를 끝내면 열립니다' })));
+          el('small', { text: can ? sc.pages.length + '쪽' + (seen(id) ? '' : ' · 새 이야기') : PK.stageLabel(sc.after) + '을 끝내면 열립니다' })));
       }
       const right = el('div', { class: 'book-col' }, el('h3', { text: '장면 다시 보기' }), list);
       const hist = PK.STAGES.filter((s) => ST.hist[s.id] && Save.cleared(s.id));
       if (hist.length) {
         right.appendChild(el('h3', { text: '지나온 싸움터의 실제 역사' }));
-        right.appendChild(el('ul', { class: 'book-hist' }, hist.map((s) => el('li', null, el('b', { text: s.id + '. ' + s.name }), ST.hist[s.id]))));
+        right.appendChild(el('ul', { class: 'book-hist' }, hist.map((s) => el('li', null, el('b', { text: PK.stageTitle(s) }), ST.hist[s.id]))));
       }
       body.append(left, right);
     }

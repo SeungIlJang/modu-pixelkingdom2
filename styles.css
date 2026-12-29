@@ -104,6 +104,9 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .node.done .node-dot { background: #23412f; border-color: var(--green); }
 .node.cur .node-dot { border-color: var(--gold); animation: ring 1.3s infinite; }
 .node.lock { opacity: .45; cursor: default; }
+/* 길목 판: 큰 싸움이 없던 해를 메우는 판. 점선 테와 작은 꼬리표로 가른다 */
+.node.gil .node-dot { border-style: dashed; }
+.node-tag { font-size: 10.5px; font-weight: 800; color: var(--dim); border: 1px dashed var(--line2); border-radius: 7px; padding: 0 5px; line-height: 1.5; }
 .node:not(.lock):hover .node-dot { filter: brightness(1.25); }
 .node-name { font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.25; min-height: 2.5em; }
 .hardmark { position: absolute; z-index: 2; top: 0; left: calc(50% + 18px); width: 12px; height: 12px; background: var(--red); border: 2px solid #fff; transform: rotate(45deg); }
@@ -293,6 +296,8 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .lg.en { background: #ff6b5a; border-radius: 50%; margin-left: 0; }
 .lg.ex { background: var(--blue); }
 .lg.sp { background: #fff; border-radius: 50%; }
+.lg.ca { background: #ffd23f; border-radius: 2px 2px 0 0; box-shadow: inset 0 -5px 0 #b98d1c; }
+.lg.wa { background: #2a6c92; border-radius: 2px; }
 .en-row { display: flex; flex-wrap: wrap; gap: 8px 6px; }
 .en-chip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 66px; padding: 6px 6px 4px; border-radius: 10px; background: var(--deep); border: 1px solid var(--line); font-size: 12px; }
 button.en-chip:hover { border-color: #fff; }
