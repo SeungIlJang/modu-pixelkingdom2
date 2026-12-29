@@ -1,16 +1,21 @@
 /*
  * sim.js — 자동 플레이 시뮬레이터 (Node)
- *   실제 게임과 같은 엔진을 화면 없이 돌려서, 평범하게 두는 봇이 각 스테이지를
+ *   실제 게임과 같은 엔진을 화면 없이 돌려서, 평범하게 두는 봇이 각 판을
  *   깰 수 있는지 · 목숨이 얼마나 남는지 · 몇 분 걸리는지를 잰다.
+ *   판 번호는 안에서 세는 번호다(첫 판이 1, 기획의 n번이 n+1).
  *
- *   node tools/sim.js            전체 스테이지 결과표
- *   node tools/sim.js 7          7스테이지만(웨이브 표 포함)
+ *   node tools/sim.js            모든 판의 결과표
+ *   node tools/sim.js 4          4번째 판(3번 사화진)만(웨이브 표 포함)
  *   node tools/sim.js --tune     목표 난이도에 맞는 적 체력·현상금 보정을 찾아 src/data-tuning.js 에 기록
- *   node tools/sim.js --tune 4,5 웨이브를 바꾼 스테이지만 다시 맞춘다(나머지는 지금 값을 그대로 둔다)
+ *   node tools/sim.js --tune 4,5 웨이브를 바꾼 판만 다시 맞춘다(나머지는 지금 값을 그대로 둔다)
  *   node tools/sim.js --tune --keep  병사 체력을 지금 값보다 올리지 않고 다시 맞춘다. 기준을 벗어난 곳만 낮추고 적장만 새로 맞춘다
- *                                (주문·업그레이드처럼 전 스테이지에 걸친 것을 고친 뒤, 게임이 크게 달라지지 않게 할 때)
+ *                                (주문·업그레이드처럼 모든 판에 걸친 것을 고친 뒤, 게임이 크게 달라지지 않게 할 때)
  *   node tools/sim.js --all      난이도·실력별 결과표 5종
- *   node tools/sim.js --check    지도 검증(건설지 수, 경로 간격)
+ *   node tools/sim.js --castle   호족의 성이 있는 판을 성을 얻는 봇 / 얻지 않는 봇으로 돌려 견준다
+ *   node tools/sim.js --check    지도 검증(건설지 수, 길과의 간격, 성의 자리, 물길)
+ *
+ *   봇이 호족의 성을 다루는 법(cfg.castle): 'get' 골드가 되면 예물을 보내고 안 되면 무사를 보낸다(기본) /
+ *     'gift' 예물만 / 'hero' 무사만 / 'ignore' 성을 내버려 둔다
  */
 const path = require('path');
 const fs = require('fs');
@@ -23,7 +28,7 @@ for (const f of ['util', 'data-enemies', 'data-towers', 'data-meta', 'data-stage
 const PK = global.PK;
 const dist = PK.dist;
 
-/* 봇이 그 스테이지에 도달했을 때 가졌을 법한 성장 상태 */
+/* 봇이 그 판에 이르렀을 때 가졌을 법한 성장 상태 */
 function metaFor(sid, starsPerStage) {
   let stars = Math.floor((sid - 1) * (starsPerStage == null ? 2.5 : starsPerStage));
   const lv = {};
@@ -51,7 +56,7 @@ function play(stage, cfg) {
   cfg = cfg || {};
   const meta = cfg.meta || metaFor(stage.id, cfg.starsPerStage);
   const caps = PK.stageCaps(stage.id);
-  const hero = caps.hero ? { id: cfg.heroId || PK.HERO_ORDER[0], level: meta.heroLevel } : null;
+  const hero = caps.hero ? { id: stage.hero || cfg.heroId || PK.HERO_MAIN, level: meta.heroLevel } : null;
   const g = new PK.Game(stage, { mods: PK.computeMods(meta.upg), diff: cfg.diff || 'normal', hero, quiet: true, seed: cfg.seed || 1 });
   const cov = g.spots.map((s) => coverage(g, s.x, s.y, 135));
   const share = { arrow: 0.34, mage: 0.26, bomb: 0.2, barracks: 0.2 };
@@ -70,7 +75,7 @@ function play(stage, cfg) {
   function spend() {
     for (let guard = 0; guard < 20; guard++) {
       const budget = g.gold * skill;
-      const empty = g.spots.filter((s) => !s.tower);
+      const empty = g.spots.filter((s) => !s.tower && !s.locked);
       const wantNew = empty.length && g.towers.length < 3 + (g.waveIndex + 1);
       if (wantNew) {
         const type = nextType();
@@ -146,8 +151,21 @@ function play(stage, cfg) {
     }
   }
 
+  // 호족의 성: 골드가 되면 예물을 보내고, 안 되면 무사를 보낸다
+  const castleMode = cfg.castle || 'get';
+  const gotAt = g.castles.map(() => null);
+  function castle() {
+    if (castleMode === 'ignore') return;
+    for (const c of g.castles) {
+      if (c.side === 'ally') continue;
+      if (castleMode !== 'hero' && g.gold * skill >= g.castleCost(c) && g.castleGift(c)) continue;
+      if (castleMode !== 'gift' && g.hero && !g.hero.dead && !g.hero.envoy) g.castleSend(c);
+    }
+  }
+
   const dt = 1 / 30;
   let think = 0;
+  castle();
   spend();
   g.callWave();
   let bossProg = 0;
@@ -155,13 +173,17 @@ function play(stage, cfg) {
     for (const e of g.enemies) if (e.boss) bossProg = Math.max(bossProg, e.d / e.path.total);
     if (g.time >= think) {
       think = g.time + 0.5;
+      castle();
       spend();
       magic();
       if (cfg.early && g.phase === 'interval' && g.enemies.length <= cfg.early) g.callWave();
     }
     g.update(dt);
+    g.castles.forEach((c, i) => { if (gotAt[i] === null && c.side === 'ally') gotAt[i] = g.time; });
   }
-  return { id: stage.id, won: g.won, lives: g.lives, time: g.time, wave: g.waveIndex + 1, waves: g.waves.length,
+  // 성: 끝났을 때의 편(a 한편 / e 견훤 편 / n 어느 편도 아님) · 어떻게(gift 예물 / hero 무사 / siege 빼앗김) · 한편이 된 때
+  const castles = g.castles.map((c, i) => ({ side: c.side[0], how: c.how, at: gotAt[i] === null ? null : Math.round(gotAt[i]) }));
+  return { id: stage.id, won: g.won, castles, sunk: g.stats.sunk, landed: g.stats.landed, lives: g.lives, time: g.time, wave: g.waveIndex + 1, waves: g.waves.length,
     towers: g.towers.length, goldLeft: Math.round(g.gold), earned: g.stats.earned, kills: g.stats.kills, stars: g.stars(), bossProg,
     lv: g.towers.map((t) => t.level).sort().join('') };
 }
@@ -179,30 +201,60 @@ function check() {
   for (const st of PK.STAGES) {
     const spots = PK.stageSpots(st);
     const paths = st.paths.map((p, i) => new PK.Path(p, i));
+    const own = spots.filter((s) => s.castle == null);
     let msg = [];
-    if (spots.length < st.spots) msg.push('건설지 ' + spots.length + '/' + st.spots);
+    if (own.length < st.spots) msg.push('건설지 ' + own.length + '/' + st.spots);
     for (const s of spots) {
       let md = 1e9;
       for (const p of paths) md = Math.min(md, p.nearest(s.x, s.y).dist);
       if (md < 46 || md > 80) msg.push('건설지 거리 ' + md.toFixed(0));
+      if (s.x < 44 || s.x > PK.W - 44 || s.y < 52 || s.y > PK.H - 44) msg.push('건설지가 화면 가장자리 ' + s.x + ',' + s.y);
+      for (const o of spots) if (o !== s && dist(o.x, o.y, s.x, s.y) < 80) msg.push('건설지끼리 가까움 ' + dist(o.x, o.y, s.x, s.y).toFixed(0));
     }
+    // 호족의 성: 문이 닿는 길에서 알맞게 떨어져 있고, 다른 길이나 건설지와 겹치지 않아야 한다. 성문은 길의 가운데쯤에 닿아야 막을 틈이 있다.
+    (st.castles || []).forEach((c, ci) => {
+      const n = paths[c.path].nearest(c.x, c.y);
+      if (n.dist < 62 || n.dist > 100) msg.push('성 ' + ci + ' 길과의 거리 ' + n.dist.toFixed(0));
+      for (const p of paths) if (p.nearest(c.x, c.y).dist < 60) msg.push('성 ' + ci + ' 이 길을 덮음');
+      for (const s of spots) if (dist(s.x, s.y, c.x, c.y) < 70) msg.push('성 ' + ci + ' 과 건설지가 겹침');
+      const f = n.d / paths[c.path].total;
+      if (f < 0.2 || f > 0.75) msg.push('성 ' + ci + ' 문의 자리 ' + f.toFixed(2));
+      if (PK.waterEnd(st, c.path)) msg.push('성 ' + ci + ' 이 물길에 닿음');
+      if ((c.spots || []).length !== 2) msg.push('성 ' + ci + ' 건설지 수');
+      for (const w of c.raids || []) if (w < 2 || w >= st.waves.n) msg.push('성 ' + ci + ' 을 치는 웨이브 ' + w);
+    });
+    // 물길: 배가 나오는 판에만 있어야 하고, 뭍길도 하나는 있어야 한다
+    const wet = paths.filter((p) => PK.waterEnd(st, p.idx)).length, boats = st.waves.pool.filter((q) => PK.ENEMIES[q[0]].boat).length;
+    if (!!wet !== !!boats) msg.push(wet ? '물길은 있는데 배가 없음' : '배는 있는데 물길이 없음');
+    if (wet && wet === paths.length) msg.push('뭍길이 없음');
+    for (const q of st.waves.pool) if (!PK.ENEMIES[q[0]]) msg.push('없는 적 ' + q[0]);
+    for (const b of PK.stageBosses(st)) if (!PK.ENEMIES[b] || !PK.ENEMIES[b].boss) msg.push('적장이 아님 ' + b);
+    if (st.hero && !PK.HEROES[st.hero]) msg.push('없는 무사 ' + st.hero);
     const len = paths.map((p) => Math.round(p.total)).join('/');
-    console.log(String(st.id).padStart(2), st.name.padEnd(12), '경로', len.padEnd(16), '건설지', spots.length, msg.length ? '⚠ ' + msg.join(', ') : 'ok');
+    console.log(String(st.id).padStart(2), PK.stageLabel(st.id).padEnd(4), st.name.padEnd(10), '길', len.padEnd(12), '건설지', own.length + (spots.length > own.length ? '+' + (spots.length - own.length) : ''), msg.length ? '⚠ ' + msg.join(', ') : 'ok');
     if (msg.length) bad++;
   }
-  console.log(bad ? bad + '개 스테이지 확인 필요' : '지도 검증 통과');
+  // 무사: 함께하는 때와 물려받을 무사가 맞는지
+  for (const id of PK.HERO_ORDER) {
+    const H = PK.HEROES[id];
+    if (H.heir && !PK.HEROES[H.heir]) { console.log('⚠ 물려받을 무사가 없음', id); bad++; }
+    if (H.until && H.until <= (H.unlockAfter || 0) && !PK.STAGES.some((st) => st.hero === id)) { console.log('⚠ 함께하는 때가 없음', id); bad++; }
+  }
+  console.log(bad ? bad + '곳 확인 필요' : '지도 검증 통과');
 }
 
 function table(cfg, label) {
   let tot = 0, wins = 0;
   console.log('── ' + label + ' ──');
-  console.log(' #  이름           결과  목숨  별  웨이브   시간   탑  남은골드  총수입  수입비');
+  console.log(' #  이름           결과  목숨  별  웨이브   시간   탑  남은골드  총수입  수입비  탑 단계 · 성 · 배(가라앉힘/닿음)');
   for (const st of PK.STAGES) {
     const r = play(st, cfg);
     tot += r.time; if (r.won) wins++;
     console.log(String(r.id).padStart(2), st.name.padEnd(12), r.won ? ' 승 ' : ' 패 ', String(r.lives).padStart(4), ' ' + r.stars + ' ',
       (r.wave + '/' + r.waves).padStart(6), PK.fmtTime(r.time).padStart(6), String(r.towers).padStart(4), String(r.goldLeft).padStart(8), String(r.earned).padStart(7),
-      (PK.stageIncome(st) / PK.maxSpend(st)).toFixed(2).padStart(6), ' ' + r.lv);
+      (PK.stageIncome(st) / PK.maxSpend(st)).toFixed(2).padStart(6), ' ' + r.lv,
+      r.castles.length ? ' 성 ' + r.castles.map((c) => c.side + (c.how ? '(' + c.how + (c.at === null ? '' : ' ' + c.at + '초') + ')' : '')).join(' ') : '',
+      r.sunk + r.landed ? ' 배 ' + r.sunk + '/' + r.landed : '');
   }
   console.log('승리 ' + wins + '/' + PK.STAGES.length + ' · 합계 시간 ' + PK.fmtTime(tot) + ' (' + (tot / 60).toFixed(0) + '분)');
   return { tot, wins };
@@ -233,6 +285,13 @@ function okAll(st, seeds, lo) {
   if (!(w.won && w.lives >= 6)) return null;
   const e = worst(st, [1, 2], { diff: 'easy', skill: 0.6, starsPerStage: 1 });
   if (!(e.won && e.lives >= 8)) return null;
+  // 호족의 성은 고르는 것이어야 한다: 성을 내버려 둬도(견훤에게 넘어가도) 이길 수는 있어야 한다
+  if (st.castles) {
+    const a = worst(st, seeds, { castle: 'ignore' });
+    if (!(a.won && a.lives >= 6)) return null;
+    const b = worst(st, [1, 2], { castle: 'ignore', skill: 0.85, starsPerStage: 1.5 });
+    if (!b.won) return null;
+  }
   return r;
 }
 // 적장은 놓치는 순간 지기 때문에, 서툰 플레이어도 성문에 닿기 한참 전에 잡을 수 있어야 한다.
@@ -248,7 +307,7 @@ function okBoss(st, seeds) {
 }
 function goldTarget(st) { return st.id <= 6 ? 0.62 : st.id <= 12 ? 0.66 : st.id <= 18 ? 0.7 : st.id <= 23 ? 0.74 : 0.78; }
 // 파일에는 소수 셋째 자리까지 적는다. 시험한 값과 적는 값이 같도록 처음부터 그 자리에서 끊어 시험한다
-// (끊기 전 값으로 시험하면, 적힌 값으로는 결과가 달라지는 벼랑 끝 스테이지가 생긴다).
+// (끊기 전 값으로 시험하면, 적힌 값으로는 결과가 달라지는 벼랑 끝 판이 생긴다).
 const round3 = (v) => Math.round(v * 1000) / 1000;
 // 조건을 만족한 가장 큰 값. 하나도 없으면 null.
 function bsearch(lo, hi, n, ok) {
@@ -261,8 +320,8 @@ function tune(only, keep) {
   const out = {};
   const seeds = [1, 2, 3];
   for (const st of PK.STAGES) {
-    if (only && only.indexOf(st.id) < 0) { // 고르지 않은 스테이지는 지금 값을 그대로 둔다
-      if (!PK.TUNING || !PK.TUNING[st.id]) throw new Error('지금 보정값이 없는 스테이지: ' + st.id);
+    if (only && only.indexOf(st.id) < 0) { // 고르지 않은 판은 지금 값을 그대로 둔다
+      if (!PK.TUNING || !PK.TUNING[st.id]) throw new Error('지금 보정값이 없는 판: ' + st.id);
       out[st.id] = PK.TUNING[st.id];
       continue;
     }
@@ -298,14 +357,31 @@ function tune(only, keep) {
     console.log(String(st.id).padStart(2), st.name.padEnd(12), 'hp×', out[st.id].hpTune.toFixed(2), 'gold×', out[st.id].goldMul.toFixed(2),
       st.boss ? 'boss×' + out[st.id].bossMul.toFixed(2) + ' 진행 ' + res.prog.toFixed(2) : '', '목숨', res.won ? res.lives : 'X');
   }
-  const body = '/* data-tuning.js — tools/sim.js --tune 이 만든 파일(직접 고치지 말 것).\n   스테이지별 적 체력(hpTune)·현상금(goldMul)·보스 체력(bossMul) 보정값. */\n(function () {\n  const PK = (window.PK = window.PK || {});\n  PK.TUNING = ' +
+  const body = '/* data-tuning.js — tools/sim.js --tune 이 만든 파일(직접 고치지 말 것).\n   판마다의 적 체력(hpTune)·현상금(goldMul)·보스 체력(bossMul) 보정값. */\n(function () {\n  const PK = (window.PK = window.PK || {});\n  PK.TUNING = ' +
     JSON.stringify(out, null, 1).replace(/\n\s*/g, ' ') + ';\n  for (const st of PK.STAGES) {\n    const t = PK.TUNING[st.id];\n    if (!t) continue;\n    st.hpTune = t.hpTune; st.goldMul = t.goldMul; st.bossMul = t.bossMul || 1; st._waves = null;\n  }\n})();\n';
   fs.writeFileSync(path.join(SRC, 'data-tuning.js'), body);
   console.log('→ src/data-tuning.js 기록');
 }
 
+/* 호족의 성이 실제로 결과를 바꾸는지: 성이 있는 판을 네 가지 봇으로 돌린다 */
+function castleTable() {
+  const modes = [['get', '예물이 되면 예물, 아니면 무사'], ['gift', '예물만'], ['hero', '무사만'], ['ignore', '성을 내버려 둠']];
+  for (const st of PK.STAGES) {
+    if (!st.castles) continue;
+    console.log('── ' + PK.stageTitle(st) + ' ──');
+    for (const [mode, label] of modes) {
+      for (const bot of [['평범한 봇', {}], ['서툰 봇', { skill: 0.85, starsPerStage: 1.5 }]]) {
+        const rs = [1, 2, 3].map((seed) => play(st, Object.assign({ seed, castle: mode }, bot[1])));
+        console.log('  ' + label.padEnd(18), bot[0].padEnd(6), rs.map((r) => (r.won ? '승 ' + String(r.lives).padStart(2) : '패 ' + (r.wave + '/' + r.waves).padStart(5)) +
+          ' [' + r.castles.map((c) => c.side + (c.at === null ? '' : c.at + '초')).join(',') + ']').join('   '));
+      }
+    }
+  }
+}
+
 const args = require.main === module ? process.argv.slice(2) : ["--none"];
 if (args.includes('--check')) check();
+else if (args.includes('--castle')) castleTable();
 else if (args.includes('--tune')) { const t0 = Date.now(), pick = args[args.indexOf('--tune') + 1]; tune(/^[\d,]+$/.test(pick || '') ? pick.split(',').map(Number) : null, args.includes('--keep')); console.log('튜닝 ' + ((Date.now() - t0) / 1000).toFixed(0) + '초'); table({}, '보통 · 평범한 봇'); }
 else if (args.includes('--all')) {
   table({}, '보통 · 평범한 봇 (조기 호출 없음)');

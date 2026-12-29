@@ -1,6 +1,8 @@
 /*
  * engine.js — 전투 시뮬레이션 (DOM 없음: 브라우저와 Node 시뮬레이터가 같은 코드를 쓴다)
  *   화면·소리는 game.events 를 읽어 처리한다.
+ *   시즌 2에서 더한 것: 배(물길을 따라와 나루에서 군사를 내린다), 호족의 성(예물이나 무사로 얻는다),
+ *   적장의 마무리(쓰러지는 대신 물러나거나 사로잡힌다 — kill 이벤트의 out).
  */
 (function () {
   const PK = (window.PK = window.PK || {});
@@ -26,6 +28,8 @@
       this.slowF = 1; this.slowT = 0; this.stunT = 0; this.dotDps = 0; this.dotT = 0; this.dotSrc = null; this.vulnF = 0; this.vulnT = 0;
       this.ab = { heal: t.heal ? t.heal.every : 0, summon: t.summon ? t.summon.every * 0.6 : 0, silence: t.silence ? t.silence.every * 0.5 : 0 };
       this.spawned = 0; this.phaseIdx = 0; this.enraged = false;
+      this.boat = !!t.boat; this.landD = this.boat ? PK.waterEnd(g.stage, path.idx) : 0; // 배는 나루(landD)까지만 온다
+      this.raid = null; // 성을 치러 가는 군사라면 그 성
       const p = path.pos(this.d);
       this.x = p.x; this.y = p.y; this.face = 1;
     }
@@ -76,21 +80,25 @@
       const p = this.path.pos(this.d);
       if (p.x !== this.x) this.face = p.x > this.x ? 1 : -1;
       this.x = p.x; this.y = p.y;
+      if (this.boat && this.d >= this.landD) { g.landBoat(this); return; }
+      if (this.raid && this.raid.side === 'neutral' && this.d >= this.raid.gd) { g.siegeEnter(this); return; }
       if (this.d >= this.path.total) this.leaked = true;
     }
   }
 
   /* ── 탑 ─────────────────────────────────────────────────── */
   class Tower {
-    constructor(g, type, spot) {
+    // o: 호족의 성에 딸린 군사일 때 { castle, tier, rally } — 건설지가 아니라 성에 딸리고, 팔거나 강화할 수 없다
+    constructor(g, type, spot, o) {
       this.g = g; this.id = g.nextId++;
+      this.castle = o ? o.castle : null;
       this.type = type; this.T = PK.TOWERS[type]; this.kind = this.T.kind;
       this.spot = spot; this.x = spot.x; this.y = spot.y;
-      this.tier = 0; this.spec = null; this.invest = 0;
+      this.tier = o ? o.tier : 0; this.spec = null; this.invest = 0;
       this.cdT = 0.3; this.aim = -Math.PI / 2; this.fireT = 0; this.silT = 0; this.cdMul = 1;
       this.color = this.T.color;
       if (this.kind === 'barracks') {
-        const n = g.nearestPath(this.x, this.y);
+        const n = o ? o.rally : g.nearestPath(this.x, this.y, true);
         this.rally = { x: n.x, y: n.y };
         this.soldiers = []; this.respT = [];
       }
@@ -117,6 +125,7 @@
       const u = this.g.makeUnit({ kind: 'soldier', x: this.x, y: this.y, rx: p.x, ry: p.y, r: 8, hp: s.hp, armor: s.armor,
         dmg: [s.dmgMin, s.dmgMax], cd: s.scd, speed: 80, aggro: 62, regen: s.regen, owner: this, color: this.color });
       u.lvl = this.level;
+      if (this.castle) u.troop = 'hojok';
       this.soldiers[i] = u;
     }
     setRally(x, y) {
@@ -160,7 +169,13 @@
       this.rnd = PK.rng((opts.seed || 1) * 9973 + stage.id * 131);
       this.quiet = !!opts.quiet;
       this.paths = stage.paths.map((p, i) => new PK.Path(p, i));
-      this.spots = PK.stageSpots(stage).map((s, i) => ({ i, x: s.x, y: s.y, tower: null }));
+      // 호족의 성이 내어 주는 건설지(castle: 성 번호)는 성이 한편이 될 때까지 잠겨 있다
+      this.spots = PK.stageSpots(stage).map((s, i) => ({ i, x: s.x, y: s.y, tower: null, castle: s.castle == null ? null : s.castle, locked: s.castle != null }));
+      // 호족의 성: side 'neutral' 어느 편도 아님 / 'ally' 한편 / 'enemy' 견훤 편. (gx, gy) 는 성문이 닿는 길 위의 점, gd 는 그 거리
+      this.castles = (stage.castles || []).map((c, i) => {
+        const path = this.paths[c.path], n = path.nearest(c.x, c.y);
+        return { i, def: c, x: c.x, y: c.y, path, gx: n.x, gy: n.y, gd: n.d, side: 'neutral', hold: PK.CASTLE.hold, talk: 0, tower: null, how: null };
+      });
       this.waves = PK.genWaves(stage);
       this.gold = stage.gold + this.mods.startGold;
       this.lives = stage.lives; this.livesMax = stage.lives;
@@ -168,7 +183,7 @@
       this.enemies = []; this.spawnBuf = []; this.towers = []; this.units = []; this.projectiles = []; this.delayed = []; this.events = [];
       this.waveIndex = -1; this.spawnQueue = []; this.phase = 'prep'; this.nextWaveT = 0;
       this.over = false; this.won = false;
-      this.stats = { kills: 0, earned: 0, spent: 0, leaked: 0, bonus: 0 };
+      this.stats = { kills: 0, earned: 0, spent: 0, leaked: 0, bonus: 0, sunk: 0, landed: 0 };
       this.seen = {};
       this.spellScale = PK.spellScale(stage.id);
       this.spells = {};
@@ -178,9 +193,15 @@
     }
     rand(a, b) { return a + this.rnd() * (b - a); }
     ev(t, o) { if (this.quiet) return; o = o || {}; o.t = t; this.events.push(o); }
-    nearestPath(x, y) {
+    // 가장 가까운 길 위의 점. land 면 물길은 빼고 찾는다(군사는 물 위에 설 수 없다 — 물길 쪽이면 나루로 간다).
+    nearestPath(x, y, land) {
       let best = null;
-      for (const p of this.paths) { const n = p.nearest(x, y); if (!best || n.dist < best.dist) { best = n; best.path = p; } }
+      for (const p of this.paths) {
+        let n = p.nearest(x, y);
+        const wd = land ? PK.waterEnd(this.stage, p.idx) : 0;
+        if (n.d < wd) { const q = p.pos(wd); n = { x: q.x, y: q.y, d: wd, dist: dist(x, y, q.x, q.y) }; }
+        if (!best || n.dist < best.dist) { best = n; best.path = p; }
+      }
       return best;
     }
 
@@ -204,7 +225,7 @@
     }
     canBuild(type) { return this.caps.towers[type] > 0; }
     build(spot, type) {
-      if (this.over || !spot || spot.tower || !this.canBuild(type)) return null;
+      if (this.over || !spot || spot.tower || spot.locked || !this.canBuild(type)) return null;
       const c = this.cost(type, 0);
       if (this.gold < c) return null;
       this.gold -= c; this.stats.spent += c;
@@ -215,13 +236,13 @@
     }
     // 다음 강화 정보: {kind:'tier', cost} | {kind:'spec', options:[{id, cost, open}]} | {kind:'locked'} | null(끝)
     upgradeInfo(t) {
-      if (t.spec) return null;
+      if (t.spec || t.castle) return null;
       if (t.tier < 2) {
         if (t.tier + 2 > this.caps.towers[t.type]) return { kind: 'locked' };
         return { kind: 'tier', cost: this.cost(t.type, t.tier + 1) };
       }
       const options = t.T.specs.map((id) => ({ id, cost: this.cost(t.type, 0, id), open: !!this.caps.specs[id] }));
-      return { kind: 'spec', options };
+      return options.length ? { kind: 'spec', options } : null;
     }
     upgrade(t) {
       const info = this.upgradeInfo(t);
@@ -243,7 +264,7 @@
     }
     sellValue(t) { return this.phase === 'prep' ? t.invest : Math.floor(t.invest * 0.6); }
     sell(t) {
-      if (this.over) return false;
+      if (this.over || t.castle) return false;
       this.gold += this.sellValue(t);
       t.spot.tower = null;
       this.towers = this.towers.filter((x) => x !== t);
@@ -253,11 +274,11 @@
     }
     setRally(t, x, y) {
       if (t.kind !== 'barracks') return false;
-      let n = this.nearestPath(x, y);
+      let n = this.nearestPath(x, y, true);
       const dd = dist(t.x, t.y, n.x, n.y);
       if (dd > t.s.range) {
         const k = t.s.range / dd;
-        n = this.nearestPath(t.x + (n.x - t.x) * k, t.y + (n.y - t.y) * k);
+        n = this.nearestPath(t.x + (n.x - t.x) * k, t.y + (n.y - t.y) * k, true);
         if (dist(t.x, t.y, n.x, n.y) > t.s.range + 14) return false;
       }
       t.setRally(n.x, n.y);
@@ -265,7 +286,64 @@
       return true;
     }
 
-    /* 병사·영웅 공통 유닛 */
+    /* ── 호족의 성 ───────────────────────────────────────────
+     *   얻는 길은 둘이다. 예물(골드)을 보내면 바로, 무사를 성 앞에 세워 두면 시간이 걸려서 한편이 된다.
+     *   「성을 치는 군사」가 어느 편도 아닌 성의 문에 닿으면 버티는 힘(hold)이 줄고, 다 떨어지면 견훤 편이 된다.
+     *   한편이 된 성은 군사 한 무리(병영처럼 다룬다)와 건설지를 내어 주고, 다시 빼앗기지 않는다.
+     *   견훤 편이 된 성에서는 웨이브마다 적이 더 나온다. 더 비싼 예물이나 더 긴 설득으로 되찾을 수 있다. */
+    castleCost(c) { return c.side === 'enemy' ? PK.CASTLE.retake : PK.CASTLE.gift; }
+    // 무사가 성 앞에 서 있어야 하는 시간(초)
+    castleNeed(c, heroId) {
+      const C = PK.CASTLE, H = PK.HEROES[heroId || (this.hero && this.hero.heroId)], lord = !!(H && H.lord);
+      return c.side === 'enemy' ? (lord ? C.retalkLord : C.retalk) : lord ? C.talkLord : C.talk;
+    }
+    castleGift(c) {
+      if (this.over || !c || c.side === 'ally') return false;
+      const cost = this.castleCost(c);
+      if (this.gold < cost) return false;
+      this.gold -= cost; this.stats.spent += cost;
+      this.castleTurn(c, 'ally', 'gift');
+      return true;
+    }
+    // 무사를 성 앞으로 보낸다. 가 있는 동안 무사는 싸우지 않는다(다른 곳으로 옮기면 그만둔다. 쌓인 시간은 남는다).
+    castleSend(c) {
+      const h = this.hero;
+      if (this.over || !c || c.side === 'ally' || !h || h.dead) return false;
+      const dx = c.x - c.gx, dy = c.y - c.gy, L = Math.hypot(dx, dy) || 1;
+      h.envoy = c;
+      h.rally = { x: c.gx + (dx / L) * 18, y: c.gy + (dy / L) * 18 };
+      this.release(h);
+      this.ev('rally', { x: h.rally.x, y: h.rally.y, hero: true });
+      return true;
+    }
+    castleTurn(c, side, how) {
+      c.side = side; c.talk = 0; c.how = how;
+      if (side === 'ally') {
+        const tier = clamp((this.caps.towers.barracks || 1) - 1, 0, 2);
+        c.tower = new Tower(this, 'barracks', { x: c.x, y: c.y }, { castle: c, tier, rally: { x: c.gx, y: c.gy } });
+        for (const s of this.spots) if (s.castle === c.i) s.locked = false;
+        if (this.hero && this.hero.envoy === c) this.hero.envoy = null;
+      }
+      this.stats.castle = how;
+      this.ev('castle', { x: c.x, y: c.y, i: c.i, side, how });
+    }
+    siegeEnter(e) {
+      const c = e.raid;
+      e.dead = true;
+      c.hold--;
+      this.ev('siege', { x: c.x, y: c.y, hold: c.hold });
+      if (c.hold <= 0) this.castleTurn(c, 'enemy', 'siege');
+    }
+    // 배가 나루에 닿았다: 배는 사라지고 타고 있던 군사가 내린다(물 위에서 부서진 배는 아무도 내리지 못한다)
+    landBoat(e) {
+      e.dead = true;
+      this.stats.landed++;
+      const c = e.t.carry;
+      if (c) for (let i = 0; i < c.n; i++) this.spawnEnemy(c.type, e.path, Math.min(e.landD + 4 + i * 12, e.path.total - 6));
+      this.ev('land', { x: e.x, y: e.y, type: e.type });
+    }
+
+    /* 군사·무사 공통 유닛 */
     makeUnit(o) {
       const u = { id: this.nextId++, kind: o.kind, x: o.x, y: o.y, rally: { x: o.rx, y: o.ry }, r: o.r || 8,
         hpMax: o.hp, hp: o.hp, armor: o.armor || 0, dmgMin: o.dmg[0], dmgMax: o.dmg[1], cd: o.cd || 1, atkT: 0.2,
@@ -280,14 +358,15 @@
     }
     spawnHero(id, level) {
       const H = PK.HEROES[id], b = H.base, m = PK.heroStatMul(level) * this.mods.hero.power;
-      const p0 = this.paths[0];
+      const p0 = this.paths.find((p) => !PK.waterEnd(this.stage, p.idx)) || this.paths[0]; // 물길이 아닌 첫 길
       const st = p0.pos(Math.min(p0.total * 0.32, 520));
       const u = this.makeUnit({ kind: 'hero', x: st.x, y: st.y, rx: st.x, ry: st.y, r: 12, hp: Math.round(b.hp * m), armor: b.armor,
         dmg: [b.dmg[0] * m, b.dmg[1] * m], cd: b.cd, speed: b.speed, aggro: b.aggro, regen: 0, color: H.color,
         ranged: b.ranged ? { range: b.ranged.range, dmgMin: b.ranged.dmg[0] * m, dmgMax: b.ranged.dmg[1] * m, cd: b.ranged.cd, dmgType: b.ranged.type,
           splash: b.ranged.splash || 0, ps: b.ranged.ps, air: true, proj: b.ranged.type === 'magic' ? 'bolt' : 'arrow', fx: null, pierce: 0, crit: null } : null });
       u.heroId = id; u.level = level; u.respT = 0;
-      u.skills = H.skills.map((sk) => ({ def: sk, cdT: 0, unlocked: level >= sk.lvl }));
+      u.skills = H.skills.map((sk) => ({ def: sk, cdT: 0, unlocked: !sk.todo && level >= sk.lvl }));
+      u.envoy = null; // 호족의 성을 설득하러 가 있으면 그 성
       this.hero = u;
       return u;
     }
@@ -295,13 +374,14 @@
       const h = this.hero;
       if (!h || h.dead || this.over) return false;
       h.rally = { x: clamp(x, 12, PK.W - 12), y: clamp(y, 12, PK.H - 12) };
+      h.envoy = null;
       this.release(h);
       this.ev('rally', { x: h.rally.x, y: h.rally.y, hero: true });
       return true;
     }
     heroSkill(i, x, y) {
       const h = this.hero;
-      if (!h || h.dead || this.over) return false;
+      if (!h || h.dead || h.envoy || this.over) return false;
       const s = h.skills[i];
       if (!s || !s.unlocked || s.cdT > 0) return false;
       const d = s.def, km = PK.heroSkillMul(h.level) * this.mods.hero.power;
@@ -345,7 +425,7 @@
         this.delayed.push({ at: this.time + D.delay, kind: 'meteor', x, y });
         this.ev('meteorCast', { x, y, r: D.radius });
       } else if (id === 'reinf') {
-        const n = this.nearestPath(x, y);
+        const n = this.nearestPath(x, y, true);
         const R = this.mods.reinf, count = D.count + R.count, hpw = R.power * R.hp * this.spellScale, dpw = R.power * R.dmg * this.spellScale;
         const slots = count === 4 ? SLOT4 : SLOT;
         for (let i = 0; i < count; i++) {
@@ -364,7 +444,14 @@
     startWave() {
       this.waveIndex++;
       const w = this.waves[this.waveIndex], t0 = this.time;
-      for (const g of w.groups) for (let i = 0; i < g.count; i++) this.spawnQueue.push({ at: t0 + g.delay + i * g.gap, type: g.type, path: g.path });
+      for (const g of w.groups) for (let i = 0; i < g.count; i++) this.spawnQueue.push({ at: t0 + g.delay + i * g.gap, type: g.type, path: g.path, raid: g.raid });
+      // 견훤 편이 된 성에서는 웨이브마다 적이 더 나온다(그 웨이브 예산의 몫만큼, 성문에서)
+      for (const c of this.castles) {
+        if (c.side !== 'enemy') continue;
+        const n = Math.max(1, Math.round((w.budget * PK.CASTLE.share) / PK.ENEMIES[c.def.foe].threat));
+        for (let i = 0; i < n; i++) this.spawnQueue.push({ at: t0 + 2 + i * 0.9, type: c.def.foe, path: c.def.path, d0: c.gd });
+        this.ev('castleOut', { x: c.x, y: c.y, n });
+      }
       this.spawnQueue.sort((a, b) => a.at - b.at);
       this.phase = 'spawning';
       this.ev('wave', { n: this.waveIndex + 1, total: this.waves.length, boss: w.theme === 'B', last: this.waveIndex === this.waves.length - 1 });
@@ -497,7 +584,8 @@
     kill(e, src) {
       e.dead = true; e.hp = 0;
       this.gold += e.bounty; this.stats.earned += e.bounty; this.stats.kills++;
-      this.ev('kill', { x: e.x, y: e.y, type: e.type, bounty: e.bounty, boss: e.boss, color: e.t.color, r: e.r });
+      if (e.boat) this.stats.sunk++;
+      this.ev('kill', { x: e.x, y: e.y, type: e.type, bounty: e.bounty, boss: e.boss, color: e.t.color, r: e.r, boat: e.boat, out: e.t.out || null, face: e.face });
       const t = e.t;
       if (t.split) for (let i = 0; i < t.split.n; i++) this.spawnEnemy(t.split.type, e.path, Math.max(0, e.d - 12 + i * 12));
       if (t.explode) {
@@ -520,7 +608,7 @@
     /* 유닛 갱신 */
     assignUnits() {
       for (const u of this.units) {
-        if (u.dead) continue;
+        if (u.dead || u.envoy) continue;
         const assisting = u.enemy && u.enemy.blockedBy !== u;
         if (u.enemy && !assisting) continue;
         let best = null, bd = 1e9, assist = null, ad = 1e9;
@@ -572,7 +660,7 @@
         if (u.idleT > 2 && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.1 * dt);
       }
       if (u.regen && u.hp < u.hpMax) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * u.regen * dt);
-      if (u.ranged && !melee) {
+      if (u.ranged && !melee && !u.envoy) {
         u.rT -= dt * u.haste;
         if (u.rT <= 0) {
           const tg = this.pickTarget(u.x, u.y, u.ranged.range, true, 'first');
@@ -586,7 +674,7 @@
     update(dt) {
       if (this.over) return;
       this.time += dt;
-      // 지연 효과(불벼락 낙하 등)
+      // 지연 효과(불화살 비가 떨어지는 때 등)
       for (let i = this.delayed.length - 1; i >= 0; i--) {
         if (this.delayed[i].at > this.time) continue;
         const d = this.delayed.splice(i, 1)[0];
@@ -600,7 +688,8 @@
       // 스폰
       while (this.spawnQueue.length && this.spawnQueue[0].at <= this.time) {
         const s = this.spawnQueue.shift();
-        this.spawnEnemy(s.type, this.paths[s.path] || this.paths[0], 0);
+        const e = this.spawnEnemy(s.type, this.paths[s.path] || this.paths[0], s.d0 || 0);
+        if (s.raid != null) e.raid = this.castles[s.raid] || null;
       }
       if (this.phase === 'spawning' && !this.spawnQueue.length) {
         if (this.waveIndex < this.waves.length - 1) { this.phase = 'interval'; this.nextWaveT = this.waves[this.waveIndex].interval; }
@@ -637,8 +726,15 @@
           if (h.respT <= 0) { h.dead = false; h.hp = h.hpMax; h.x = h.rally.x; h.y = h.rally.y; h.enemy = null; h.idleT = 0; this.ev('revive', { x: h.x, y: h.y }); }
         }
         for (const s of h.skills) if (s.cdT > 0) s.cdT -= dt;
+        // 성 앞에 서 있는 동안 설득이 쌓인다(싸움이 벌어지는 동안에만 — 준비 시간에는 쌓이지 않는다)
+        const c = h.envoy;
+        if (c && !h.dead && this.phase !== 'prep' && dist(h.x, h.y, h.rally.x, h.rally.y) < 6) {
+          c.talk += dt;
+          if (c.talk >= this.castleNeed(c)) this.castleTurn(c, 'ally', 'hero');
+        }
       }
       for (const t of this.towers) t.update(dt);
+      for (const c of this.castles) if (c.tower) c.tower.update(dt);
 
       for (const p of this.projectiles) {
         const tg = p.target;
