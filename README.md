@@ -2,7 +2,7 @@
 
 후삼국 시대(900~936년), 왕건의 고려가 다시 하나로 만드는 타워 디펜스 게임입니다. 시즌 1의 다음 편이고, 시즌 1과는 다른 앱입니다.
 
-**지금 상태(2026-12-29): 만드는 중입니다.** 시즌 1의 엔진을 복사해 이름만 바꾼 단계라, 게임 내용은 아직 시즌 1의 것입니다. 무엇을 만들지는 아래 문서에 있습니다.
+**지금 상태(2026-12-29): 만드는 중입니다.** 첫 판(천문령)과 1장(1~6번)이 임시 도형 그림으로 끝까지 됩니다. 2장부터는 아직 없습니다. 무엇을 만들지는 아래 문서에 있습니다.
 
 - [SEASON2-PLAN.md](SEASON2-PLAN.md) — 이야기, 싸움터, 적장, 무사
 - [SEASON-STRATEGY.md](SEASON-STRATEGY.md) — 시즌 2의 새 전략 「사람을 얻는다」
@@ -34,6 +34,12 @@ npm run sim
 화면 없이 같은 엔진을 돌리는 자동 플레이 봇.
 
 ```powershell
+node tools/sim.js --castle
+```
+
+호족의 성이 있는 판을 「얻는 봇」과 「내버려 두는 봇」으로 돌려 성이 결과를 바꾸는지 봅니다.
+
+```powershell
 npm run tune
 ```
 
@@ -46,8 +52,8 @@ index.html, styles.css
 src/
   util.js          공통 수학, 난수, 경로
   data-enemies.js  적 정의
-  data-towers.js   탑과 특화
-  data-meta.js     난이도, 해금 순서, 업그레이드, 무사, 주문
+  data-towers.js   탑
+  data-meta.js     난이도, 열리는 순서, 업그레이드, 무사, 주문, 호족의 성의 값
   data-stages.js   싸움터(경로, 웨이브 재료)
   data-story.js    이야기 글
   data-tuning.js   밸런스 보정값 — tools/sim.js --tune 이 만드는 파일
@@ -58,7 +64,7 @@ src/
   audio.js, save.js, ui-*.js, main.js
 tools/             시뮬레이터, 그림 도구, 배포 도구
 app/               안드로이드 앱 껍데기(Capacitor) — app/BUILD.md
-design/            캐릭터 그림 요청 프롬프트와 결과물
+design/            캐릭터 그림 요청 프롬프트와 결과물(지금은 옛 영웅 다섯의 그림만 있음)
 ```
 
 ## 저장과 주소
