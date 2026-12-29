@@ -1,5 +1,5 @@
 /*
- * data-stages.js — 싸움터. 지금은 첫 판(천문령), 1장(1~6번), 2장(7~12번), 3장(13~18번)까지 있다.
+ * data-stages.js — 싸움터. 첫 판(천문령), 1장(1~6번), 2장(7~12번), 3장(13~18번), 4장(19~24번). 모두 스물다섯 판이다.
  *   번호    : 안에서는 첫 판이 id 1, 기획의 n번이 id n+1 이다. 화면에는 PK.stageLabel 로 「첫 판」「1번」… 을 쓴다.
  *   paths   : 꺾은선 길(여러 개면 들어오는 곳이 여럿)
  *   water   : { 길 번호: 꼭짓점 번호 } — 그 길은 처음부터 그 꼭짓점까지가 물길이다. 꼭짓점이 나루(배가 닿는 곳)다.
@@ -18,6 +18,8 @@
  *   bossMin : 조정 도구가 지키는 적장 체력 보정의 아래쪽 한계(없으면 0.3). 그 장의 큰 싸움은 높게 둔다
  *   holdout : 버티는 판 { secs } — 적장(boss)은 막을 수도 쓰러뜨릴 수도 없다. 적장이 나타난 뒤 secs 초를 버티면 이긴다(12번 공산).
  *             적장이 그 시간 안에 길 끝에 닿지 못하도록 길을 길게, 적장을 느리게 둔다(tools/sim.js --check 가 본다).
+ *   parley  : 창을 내려놓으러 오는 장수들 { wave 오는 웨이브, type, names 이름들, stop 멈춰 서는 자리(길의 몫), who 그들이 알아보는 사람, at 그 사람이 서는 곳, daze 그것을 본 적들이 멈추는 초 }
+ *             24번 일리천에만 있다. 『고려사』에 이름이 남은 네 장수가 견훤을 보고 항복한 일을 옮긴 것이라, 어느 무사를 데리고 나가도 벌어진다.
  *   싸움터와 해, 사람은 SEASON2-PLAN.md 와 SEASON2-NOTES.md 「역사 대조」에 있는 것만 쓴다. 이야기 글은 data-story.js.
  */
 (function () {
@@ -40,6 +42,9 @@
     winter: { bg: ['#45515d', '#37424d'], blob: ['#a9b9c6', '#596775'], road: '#8b7f6c', edge: '#554d41', inner: 'rgba(188,178,160,.42)', speck: ['rgba(104,94,78,.7)', 'rgba(228,234,240,.6)'], deco: ['#2f4a3e', '#3f5f4e', '#dfe8ee'], rock: '#7d8a96', special: 'snowpine' },
     // 누렇게 익은 가을 들 (3장: 운주 — 구월의 싸움)
     harvest: { bg: ['#3d3722', '#2f2a1a'], blob: ['#4f4729', '#453d24'], road: '#94795a', edge: '#5f4b33', inner: 'rgba(182,154,112,.45)', speck: ['rgba(108,88,58,.7)', 'rgba(212,186,138,.5)'], deco: ['#6a6430', '#857b38', '#cfae4c'], rock: '#74706a', special: 'reed' },
+    // 가을 강가 — 누런 갈대밭과 흐린 강물 (4장: 일리천 — 구월의 싸움)
+    river: { bg: ['#34392c', '#272c22'], blob: ['#444a35', '#3a402f'], road: '#9a835f', edge: '#625138', inner: 'rgba(190,166,122,.45)', speck: ['rgba(112,94,64,.7)', 'rgba(216,196,150,.5)'], deco: ['#5c6236', '#7a7a3c', '#c2a850'], rock: '#7a7c78', special: 'reed',
+      water: '#3f7f94', waterEdge: '#27505f', waterLight: 'rgba(196,228,236,.5)' },
   });
 
   PK.WORLDS = [
@@ -51,6 +56,8 @@
       intro: '고려가 서자 견훤이 군사를 몰아 온다. 성을 무너뜨리고, 신라의 도읍 서라벌까지 덮친다. 왕건과 견훤의 긴 싸움이 시작된다.' },
     { id: 4, name: '3장 · 고창', short: '고창', foe: '견훤의 군대', theme: 'winter', scene: 'ch3start',
       intro: '공산에서 진 지 두 해. 견훤이 다시 온다. 이번에는 고창 사람들이 왕건 편에 선다. 고창에서 이기면 물길이 바뀐다.' },
+    { id: 5, name: '4장 · 일리천', short: '일리천', foe: '신검의 후백제군', rival: '신검', theme: 'river', scene: 'ch4start',
+      intro: '견훤이 맏아들 신검에게 쫓겨나 왕건을 찾아온다. 신라의 임금도 나라를 고려에 넘긴다. 이제 남은 것은 신검의 후백제뿐이다. 마지막 싸움이 다가온다.' },
   ];
 
   const S = (PK.STAGES = []);
@@ -116,7 +123,7 @@
     spots: 10, gold: 440, hpMul: 1.35, goldMul: 1.0,
     waves: { n: 12, b0: 48, g: 1.15, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hpavise', 1, 2], ['hscout', 2, 2], ['drummer', 3, 1]], themes: 'm m r m s t m r s m t B' } });
   add({ world: 3, name: '연산진', boss: 'gilhwan',
-    brief: '925년, 연산진. 유금필이 후백제의 연산진을 친다. 장군 길환이 갑사를 이끌고 맞선다. 견훤의 갑사는 갑옷을 두르고도 빠르다.',
+    brief: '925년, 연산진. 유금필이 후백제의 연산진을 친다. 장군 길환이 갑사를 이끌고 맞선다. 으뜸 갑사는 갑옷을 두르고도 빠르다.',
     paths: [[[-30, 120], [200, 120], [200, 400], [430, 400], [430, 150], [660, 150], [660, 470], [990, 470]]],
     castles: [{ x: 315, y: 482, path: 0, raids: [2, 6], foe: 'hfoot', spots: [[262, 338], [368, 338]] }],
     spots: 10, gold: 460, hpMul: 1.4, goldMul: 1.0,
@@ -182,9 +189,53 @@
     spots: 10, gold: 640, hpMul: 1.85, goldMul: 1.0,
     waves: { n: 14, b0: 88, g: 1.13, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hscout', 1, 2], ['hpavise', 1, 1], ['hwall', 1, 2], ['hsneak', 1, 1], ['hhawk', 1, 1], ['harcher', 2, 2], ['drummer', 2, 1], ['gapsa', 2, 2], ['flagman', 3, 1], ['bigsword', 5, 1]], themes: 'm r t m s m t r a s t m t B' } });
 
+  /* ───────────── 4장 일리천 ───────────── */
+  add({ world: 5, name: '나주', theme: 'shore',
+    brief: '935년, 나주. 여섯 해 동안 막혀 있던 나주를 유금필이 되찾았다. 후백제의 배와 군사가 다시 빼앗으러 온다. 충차는 느리지만 아주 튼튼하다. 탑을 모아서 오래 때려라.',
+    paths: [[[-30, 480], [220, 480], [220, 300], [400, 300], [540, 300], [540, 480], [790, 480], [790, 220], [990, 220]],
+      [[660, -30], [660, 130], [400, 130], [400, 215], [400, 300], [540, 300], [540, 480], [790, 480], [790, 220], [990, 220]]],
+    water: { 1: 3 }, fixed: [[530, 70], [530, 194], [330, 186], [724, 70]],
+    spots: 11, gold: 660, hpMul: 1.9, goldMul: 1.0,
+    waves: { n: 13, b0: 92, g: 1.13, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hscout', 1, 1], ['warship', 1, 3], ['bigship', 2, 2], ['hram', 3, 2], ['hwall', 1, 1], ['drummer', 2, 1], ['gapsa', 2, 1]], themes: 'm m t m s m t r m s t m F' } });
+  add({ world: 5, name: '천안', kind: 'gil', theme: 'field',
+    brief: '936년, 천안. 태자 무와 박술희가 먼저 와서 군사를 모은다. 후백제군이 모이기 전에 흩어 놓으려고 온다. 견훤을 데리고 나가면, 견훤을 알아본 후백제 병사가 창을 내려놓는다.',
+    paths: [[[480, -30], [480, 110], [160, 110], [160, 460], [470, 460], [470, 285], [750, 285], [750, 460], [990, 460]]],
+    spots: 11, gold: 680, hpMul: 1.95, goldMul: 1.0,
+    waves: { n: 13, b0: 96, g: 1.13, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hscout', 1, 2], ['hpavise', 1, 1], ['hwall', 1, 2], ['hsneak', 1, 1], ['harcher', 2, 2], ['hram', 2, 1], ['gapsa', 2, 2], ['bigsword', 4, 1]], themes: 'm r m t s m r t m s r t F' } });
+  add({ world: 5, name: '일선 가는 길', kind: 'gil', theme: 'hill',
+    brief: '936년 9월, 고려의 군사가 일선으로 나아간다. 길 옆에 성이 둘 있다. 신검의 군사가 두 성에 한꺼번에 온다. 어느 성에 무사를 보내고 어느 성에 예물을 보낼지 정하라.',
+    paths: [[[-30, 500], [150, 500], [150, 310], [480, 310], [480, 480], [720, 480], [720, 240], [990, 240]],
+      [[120, -30], [120, 130], [620, 130], [620, 310], [480, 310], [480, 480], [720, 480], [720, 240], [990, 240]]],
+    castles: [{ x: 290, y: 395, path: 0, raids: [2, 5], foe: 'gapsa', spots: [[215, 385], [400, 390]] },
+      { x: 470, y: 215, path: 1, raids: [2, 6], foe: 'gapsa', spots: [[393, 200], [548, 218]] }],
+    spots: 9, gold: 850, hpMul: 2.0, goldMul: 1.0,
+    waves: { n: 13, b0: 100, g: 1.13, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hscout', 1, 2], ['hpavise', 1, 1], ['hwall', 1, 1], ['hhawk', 2, 2], ['harcher', 1, 1], ['drummer', 1, 1], ['gapsa', 2, 2], ['flagman', 3, 1], ['hram', 3, 1]], themes: 'm m r t s a m t r m a t F' } });
+  add({ world: 5, name: '일리천 나루', kind: 'gil',
+    brief: '936년 9월, 일리천. 강을 사이에 두고 두 군대가 마주 섰다. 후백제군이 배를 타고 건너오고, 뭍으로도 돌아온다. 배는 물 위에 있을 때 부숴라.',
+    paths: [[[190, -30], [190, 130], [460, 130], [460, 330], [460, 420], [700, 420], [700, 170], [990, 170]],
+      [[-30, 490], [300, 490], [300, 330], [460, 330], [460, 420], [700, 420], [700, 170], [990, 170]]],
+    water: { 1: 2 }, fixed: [[120, 430], [236, 412], [120, 552], [370, 452]],
+    spots: 12, gold: 720, hpMul: 2.05, goldMul: 1.0,
+    waves: { n: 14, b0: 104, g: 1.125, interval: 15, pool: [['hfoot', 1, 2], ['harmored', 1, 2], ['hscout', 1, 1], ['warship', 1, 2], ['bigship', 1, 3], ['hwall', 1, 2], ['hsneak', 1, 1], ['harcher', 2, 1], ['drummer', 2, 1], ['gapsa', 1, 2], ['bigsword', 3, 1]], themes: 'm m r t m s m t r m s t m F' } });
+  add({ world: 5, name: '일리천 앞 들판', kind: 'gil', theme: 'harvest',
+    brief: '936년 9월, 일리천 앞 들판. 후백제가 남은 힘을 모두 쏟는다. 성 오르는 수레는 화살도 법술도 잘 듣지 않는다. 길 앞쪽부터 탑을 늘어세우고, 불화살 비를 아끼지 마라.',
+    paths: [[[-30, 130], [260, 130], [260, 300], [540, 300], [540, 140], [790, 140], [790, 330], [990, 330]],
+      [[630, 630], [630, 470], [130, 470], [130, 300], [260, 300], [540, 300], [540, 140], [790, 140], [790, 330], [990, 330]]],
+    spots: 12, gold: 900, hpMul: 2.1, goldMul: 1.0,
+    waves: { n: 14, b0: 108, g: 1.125, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hscout', 1, 1], ['hpavise', 1, 2], ['hwall', 1, 2], ['hhawk', 1, 1], ['harcher', 1, 1], ['drummer', 1, 1], ['gapsa', 1, 2], ['hram', 2, 2], ['flagman', 2, 1], ['hsiege', 5, 1], ['bigsword', 3, 1]], themes: 'm t m s t m r t m s m t t F' } });
+  add({ world: 5, name: '일리천', boss: 'singeom', bossMin: 0.9,
+    parley: { wave: 5, type: 'hgeneral', names: ['효봉', '덕술', '애술', '명길'], stop: 0.3, who: 'gyeonhwon', at: [880, 400], daze: 4 },
+    brief: '936년 9월, 일리천. 견훤이 왕건과 나란히 앞에 섰다. 자기가 세운 나라와 마주한다. 적장은 맏아들 신검이다. 둘레의 군사를 낫게 하고, 힘이 빠지면 거세게 몰아친다. 여기서 이기면 갈라진 땅이 다시 하나가 된다.',
+    paths: [[[-30, 480], [230, 480], [230, 150], [410, 150], [410, 390], [570, 390], [570, 150], [740, 150], [740, 470], [990, 470]],
+      [[410, -30], [410, 150], [410, 390], [570, 390], [570, 150], [740, 150], [740, 470], [990, 470]]],
+    spots: 12, gold: 760, hpMul: 2.15, goldMul: 1.0,
+    waves: { n: 15, b0: 112, g: 1.12, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hscout', 1, 2], ['hpavise', 1, 2], ['hwall', 1, 2], ['hsneak', 1, 1], ['hhawk', 1, 1], ['harcher', 1, 1], ['drummer', 1, 1], ['gapsa', 1, 2], ['flagman', 2, 1], ['bigsword', 3, 2]], themes: 'm t r m s t m a r t m s t m B' } });
+
   PK.stageById = (id) => S[id - 1];
   PK.stageBosses = (stage) => (stage.boss ? [].concat(stage.boss) : []);
   PK.worldOf = (stage) => PK.WORLDS[stage.world - 1];
+  // 호족의 성을 노리는 쪽의 우두머리 이름: 견훤, 4장에서는 신검(견훤은 한편이 되었다)
+  PK.rivalOf = (stage) => PK.worldOf(stage).rival || '견훤';
   PK.stageTheme = (stage) => THEMES[stage.theme || PK.worldOf(stage).theme];
   // 화면에 쓰는 판의 이름: 첫 판 / 1번 / 2번 …
   PK.stageLabel = (id) => (id === 1 ? '첫 판' : id - 1 + '번');

@@ -270,6 +270,7 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .tl li.c2 { border-left-color: #cf6242; }
 .tl li.c3 { border-left-color: #8f7fc0; }
 .tl li.c4 { border-left-color: #4f9fc4; }
+.tl li.c5 { border-left-color: #c2a850; }
 .tl li.done { color: var(--text); }
 .tl li.now { color: var(--text); border-color: var(--gold); }
 .tl em { flex: none; width: 34px; font-style: normal; font-weight: 800; color: var(--gold); }

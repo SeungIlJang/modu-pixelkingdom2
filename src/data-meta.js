@@ -30,6 +30,9 @@
     { s: 17, specs: ['archers'], note: '특화 「활 든 군사」 · 무사 「김선평」' },
     { s: 18, note: '옛 영웅 「을지문덕」' },
     { s: 19, note: '무사 「대광현」' },
+    { s: 21, note: '무사 「견훤」' },
+    { s: 22, note: '무사 「경순왕」' },
+    { s: 24, note: '옛 영웅 「광개토대왕」' },
   ];
   PK.stageCaps = function (sid) {
     const c = { towers: { arrow: 0, barracks: 0, mage: 0, bomb: 0 }, specs: {}, spells: {}, hero: false };
@@ -137,13 +140,14 @@
    *   heir        : 떠날 때(until 판을 처음 끝냈을 때) 쌓은 경험치를 한 번 물려받는 무사.
    *   old         : 시즌 1의 옛 영웅. 이야기 밖의 덤이라 「함께하는 때」를 받지 않는다. 수치·기술·그림은 시즌 1 그대로다.
    *   lord        : 사람을 잘 얻는다 — 호족의 성 앞에 서 있어야 하는 시간이 짧다.
+   *   sway        : 알아보는 병사가 있다(견훤만) — 둘레 radius 안의 후백제 병사가 every 초마다 하나씩 창을 내려놓고 떠난다.
    *   from 나라 / rank 왕·장군 / line 한 줄 소개 / role 싸우는 방식 / look 도형으로 그릴 때의 차림
    *   skills[].id 는 아이콘과 소리의 종류다(여러 무사가 같은 것을 쓴다).
    *   skills[].kind: aoe 둘레나 가리킨 곳을 친다 · guard 아군을 돌본다 · haste 빨라진다 ·
    *     turn 귀순(왕건만): radius 안에서 체력이 below 아래로 떨어진 병사를 n 명까지 dur 초 동안 한편으로 만든다. keep 은 그때 되찾는 체력의 몫
    *   왕건의 수치는 밸런스 측정(tools/sim.js)의 기준이라 건드리지 않는다(시즌 1의 김유신과 같다).
    *   startLevel  : 합류할 때의 레벨. 그때쯤의 왕건보다 하나 낮게 둔다(옛 영웅도 같다 — 늦게 열리는데 레벨 1이면 쓸 수가 없다).
-   *   지금은 3장까지 나오는 무사가 있다. 견훤과 경순왕은 4장을 만들 때 넣는다. */
+   *   견훤은 적장(data-enemies.js 의 gyeonhwon)과 이름표가 같다. 적은 PK.ENEMIES, 무사는 PK.HEROES 에서 찾으므로 섞이지 않는다. */
   PK.HEROES = {
     /* ── 발해 (첫 판에서만) ── */
     daejoyeong: {
@@ -259,6 +263,35 @@
       ],
     },
 
+    /* ── 후백제 (935년 나주를 거쳐 고려로 온다) ── */
+    gyeonhwon: {
+      name: '견훤', from: '후백제', rank: '왕', line: '후백제를 세운 임금. 아들에게 쫓겨나 왕건에게 왔다', role: '가까이서 세게 친다', color: '#e0b23a', unlockAfter: 20, startLevel: 8,
+      sway: { radius: 130, every: 8 },
+      look: { base: 'diamond', hand: 'spear', head: 'crown' },
+      desc: '왕건 편에 서서, 자기가 세운 나라와 마주한 임금. 견훤을 알아본 후백제 병사는 창을 내려놓는다.',
+      base: { hp: 290, dmg: [20, 28], armor: 0.25, cd: 0.95, speed: 94, aggro: 90 },
+      skills: [
+        { id: 'cleave', name: '큰 창', lvl: 1, cd: 12, kind: 'aoe', self: true, radius: 95, dmg: [80, 115], type: 'physical',
+          desc: '큰 창을 크게 휘둘러 넓은 둘레의 적을 친다.' },
+        { id: 'roar', name: '호령', lvl: 4, cd: 26, kind: 'aoe', self: true, radius: 110, dmg: [20, 30], type: 'physical', stun: 1.8,
+          desc: '"나를 모르느냐!" 둘레의 모든 적이 1.8초 동안 얼어붙는다.' },
+      ],
+    },
+
+    /* ── 신라 (935년 나라를 고려에 넘긴다) ── */
+    gyeongsun: {
+      name: '경순왕', from: '신라', rank: '왕', line: '싸우지 않고 천 년의 나라를 고려에 넘긴 임금', role: '아군을 크게 돕는다', color: '#e58fb8', unlockAfter: 21, startLevel: 8,
+      look: { base: 'hex', hand: 'scroll', head: 'crown' },
+      desc: '백성이 더 다치지 않게 하려고 나라를 넘긴 임금. 싸움은 약하지만 아군을 누구보다 크게 돕는다.',
+      base: { hp: 250, dmg: [11, 16], armor: 0.22, cd: 1.0, speed: 94, aggro: 85 },
+      skills: [
+        { id: 'crown', name: '천 년의 깃발', lvl: 1, cd: 14, kind: 'aoe', range: 250, radius: 95, dmg: [70, 100], type: 'magic', slow: { f: 0.4, dur: 4 },
+          desc: '가리킨 곳에 신라의 깃발을 세운다. 적이 4초 동안 크게 느려진다.' },
+        { id: 'guard', name: '백성을 돌봄', lvl: 4, cd: 26, kind: 'guard', heal: 0.4, radius: 190, allyHeal: 0.8, armor: 0.35, dur: 9,
+          desc: '아주 넓은 곳의 아군을 크게 돌보고 9초 동안 방어를 높인다.' },
+      ],
+    },
+
     /* ── 태봉 (1장에서만) ── */
     gungye: {
       name: '궁예', from: '태봉', rank: '왕', line: '901년 송악에서 나라를 세운 임금', role: '멀리서 법술을 쓴다', color: '#b36bff', unlockAfter: 1, until: 6, heir: 'wanggeon', startLevel: 1,
@@ -340,7 +373,7 @@
   // 합류하는 순서
   PK.HERO_ORDER = Object.keys(PK.HEROES).sort((a, b) => PK.HEROES[a].unlockAfter - PK.HEROES[b].unlockAfter);
   PK.HERO_MAIN = 'wanggeon'; // 처음 데리고 나가는 무사이자 밸런스의 기준
-  PK.NATIONS = ['고려', '태봉', '발해'];
+  PK.NATIONS = ['고려', '태봉', '발해', '후백제', '신라'];
   // 무사를 늘어놓는 칸: 나라별, 그리고 이야기 밖의 덤인 「옛 영웅」 칸(SEASON2-PLAN.md 「옛 영웅 5명」)
   PK.OLD_GROUP = '옛 영웅';
   PK.OLD_NOTE = '시대를 넘어 온 옛 영웅입니다. 이야기에는 나오지 않습니다.';

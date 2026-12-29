@@ -9,7 +9,7 @@
     '탑을 한 종류만 짓지 말고 섞어 지으세요. 갑옷 입은 적에는 법술이 잘 듣습니다.',
     '병영을 길이 꺾이는 곳에 두면 군사가 적을 붙잡는 동안 다른 탑이 오래 때릴 수 있습니다.',
     '불화살 비와 증원군은 아끼지 말고 쓸 수 있을 때마다 쓰세요.',
-    '호족의 성은 견훤의 군사가 오기 전에 먼저 얻으세요. 성을 누르면 예물이나 무사를 보낼 수 있습니다.',
+    '호족의 성은 적이 오기 전에 먼저 얻으세요. 성을 누르면 예물이나 무사를 보낼 수 있습니다.',
     '배는 물 위에 있을 때 부숴야 합니다. 물가의 건설지에 탑을 세우세요.',
     '급할 때는 일시정지(❚❚)를 누르고 천천히 짓고 강화하세요.',
     '다음 웨이브 미리보기의 적 그림을 누르면 약점을 볼 수 있습니다.',
@@ -81,9 +81,10 @@
           el('span', { class: 'wstars' }, el('i', { class: 'star on' }), got + ' / ' + list.length * 3)),
         track));
     }
-    // 아직 만들지 않은 장
-    body.appendChild(el('section', { class: 'world locked done-note' }, el('header', null, el('h2', { text: '4장 · 일리천' }),
-      el('p', { text: '지금 만들고 있습니다. 견훤이 아들 신검에게 쫓겨나 왕건을 찾아옵니다. 마지막 싸움이 다가옵니다.' }))));
+    if (Save.cleared(PK.STAGES.length)) {
+      body.appendChild(el('section', { class: 'world done-note' }, el('header', null, el('h2', { text: '땅이 다시 하나가 되었습니다' }),
+        el('p', { text: '모든 길목을 지켜 냈습니다. 모든 판의 별 3개와 「어려움」 난이도에도 도전해 보세요.' }))));
+    }
     if (focusEl) setTimeout(() => focusEl.scrollIntoView({ block: 'center', behavior: 'instant' in window ? 'instant' : 'auto' }), 0);
   }
 
@@ -202,7 +203,7 @@
       body.appendChild(el('p', { class: 'res-sub', text: stars === 3 ? '완벽한 방어!' : stars === 2 ? '별 3개: 생명을 ' + Math.ceil(res.livesMax * 0.9) + ' 이상 남기기' : '별 2개: 생명을 ' + Math.ceil(res.livesMax * 0.4) + ' 이상 남기기' }));
       body.appendChild(el('div', { class: 'facts' },
         el('span', null, '남은 생명 ', el('b', { text: res.lives + ' / ' + res.livesMax })), el('span', null, '걸린 시간 ', el('b', { text: PK.fmtTime(res.time) })),
-        el('span', null, '처치 ', el('b', { text: res.kills })), res.bonus ? el('span', null, '조기 호출 ', el('b', { text: '+' + res.bonus })) : null,
+        el('span', null, '처치 ', el('b', { text: res.kills })), res.yielded ? el('span', null, '창을 내려놓은 적 ', el('b', { text: res.yielded })) : null, res.bonus ? el('span', null, '조기 호출 ', el('b', { text: '+' + res.bonus })) : null,
         el('span', null, '난이도 ', el('b', { text: PK.DIFFS[res.diff].name }))));
       if (out.xp) body.appendChild(xpBlock(res.heroId, out));
       const news = el('ul', { class: 'news' });
@@ -226,8 +227,8 @@
       const last = res.sid === PK.STAGES.length;
       // 장의 마지막 싸움을 이기고 나갈 때는 그 장을 맺는 이야기를 먼저 들려준다
       const leave = (fn) => () => { const sc = Story.afterClear(res.sid); if (sc) Story.play(sc, fn); else fn(); };
-      // 지금 있는 마지막 판을 처음 이기면, 맺는 이야기 뒤에 「여기까지」 창을 보여 준다(4장은 아직 만들지 않았다)
-      if (last && out.first) foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('계속', 'primary big', leave(() => { toMap(); showSoFar(); })));
+      // 마지막 판을 이기면 맺는 이야기(장면 'ending') 뒤에 맺음 창을 한 번 보여 준다
+      if (last && !Save.data.ending) foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('엔딩 보기', 'primary big', leave(() => { toMap(); showEnding(); })));
       else foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('지도', 'ghost', leave(() => toMap())), next ? U.btn('다음 판', 'primary big', leave(() => { toMap(next.id); openBriefing(next.id); })) : null);
     } else {
       body.append(el('h2', { class: 'res-title', text: '패배' }), el('p', { class: 'res-sub', text: '웨이브 ' + res.wave + ' / ' + res.waves + '에서 길목이 뚫렸습니다.' }));
@@ -245,17 +246,18 @@
     }
     U.modal({ cls: 'res', closable: false, body, buttons: foot });
   }
-  // 지금 만들어진 데까지 다 했을 때의 맺음 창(엔딩은 4장까지 만든 뒤에 넣는다)
-  function showSoFar() {
+  // 엔딩: 이야기(장면 'ending')를 넘겨 본 뒤의 맺음 창. 함께한 무사를 모두 세운다(이야기 밖의 덤인 옛 영웅은 빼고)
+  function showEnding() {
     const d = Save.data;
+    d.ending = true; Save.save();
     A.play('win');
-    U.modal({ title: '3장을 마쳤습니다', cls: 'small ending', closable: false, body: el('div', { class: 'story' },
-      el('div', { class: 'ending-row' }, PK.HERO_ORDER.filter((h) => Save.heroUnlocked(h)).map((h) => R.icon('hero', h, 34))),
-      el('p', { text: '고창에서 견훤을 물리쳤고, 서른 넘는 성이 고려로 돌아섰습니다. 길목을 지켜 준 당신 덕분입니다.' }),
+    U.modal({ title: '다시 하나 된 땅', cls: 'small ending', closable: false, body: el('div', { class: 'story' },
+      el('div', { class: 'ending-row' }, PK.HERO_ORDER.filter((h) => !PK.HEROES[h].old).map((h) => R.icon('hero', h, 34))),
+      el('p', { text: '길목을 함께 지켜 준 무사들과 당신 덕분에, 갈라졌던 땅이 다시 하나가 되었습니다.' }),
       el('div', { class: 'facts' },
         el('span', null, '모은 별 ', el('b', { text: Save.totalStars() + ' / ' + MAX_STARS() })), el('span', null, '플레이 시간 ', el('b', { text: PK.fmtTime(d.playSec) })),
         el('span', null, '물리친 적 ', el('b', { text: d.stats.kills }))),
-      el('p', { class: 'dim', text: '4장 「일리천」은 지금 만들고 있습니다. 그동안 모든 판의 별 3개와 「어려움」 난이도에 도전해 보세요. 지나온 이야기는 지도의 「이야기」에서 다시 볼 수 있습니다.' })),
+      el('p', { class: 'dim', text: '남은 도전은 모든 판의 별 3개와 「어려움」 난이도입니다. 지나온 이야기는 지도의 「이야기」에서 다시 볼 수 있습니다.' })),
       buttons: [U.btn('지도로 돌아가기', 'primary', () => { U.closeModal(); renderMap(PK.STAGES.length); })] });
   }
 
@@ -349,6 +351,7 @@
           el('div', null, el('b', { text: s.name + (open ? '' : '  (Lv' + s.lvl + '에 열림)') }), el('small', { text: s.desc + ' · 재사용 ' + s.cd + '초' }))));
       }
       if (H.lord) card.appendChild(el('p', { class: 'unlock' }, el('em', { text: '사람을 얻는다' }), '호족의 성 앞에 서 있어야 하는 시간이 짧습니다.'));
+      if (H.sway) card.appendChild(el('p', { class: 'unlock' }, el('em', { text: '옛 임금' }), H.name + ' 가까이에 온 적 병사가 ' + H.sway.every + '초마다 한 명씩 창을 내려놓고 떠납니다. 수레와 배, 적장은 떠나지 않습니다.'));
       if (state === 'with' && !PK.STAGES.some((st) => st.hero === id)) {
         const pick = U.btn(Save.data.hero === id ? '고른 무사' : '이 무사로', Save.data.hero === id ? 'ghost' : 'primary', () => { Save.data.hero = id; Save.save(); draw(); });
         if (Save.data.hero === id) pick.disabled = true;
@@ -389,6 +392,7 @@
     const traits = [];
     if (t.boat) traits.push('배 — 물길로 온다');
     if (t.carry) traits.push('나루에 닿으면 ' + PK.ENEMIES[t.carry.type].name + ' ' + t.carry.n + '명이 내림');
+    if (t.cart) traits.push('수레 — 한편이 되거나 창을 내려놓지 않음');
     if (t.unblockable && !t.boat && !t.flying) traits.push('군사 사이로 빠져나감');
     if (t.flying) traits.push('하늘을 난다 — 군사와 투석기는 닿지 못함');
     if (t.shoot) traits.push('멀리서 군사와 무사를 쏜다');
@@ -482,8 +486,9 @@
           li('병영', '군사가 적을 붙잡아 다른 탑이 때릴 시간을 법니다. 모이는 곳을 옮겨 막을 자리를 정하세요. 배와 능창, 활 쏘는 기병은 막지 못합니다.'),
           li('특화', '3단계 탑은 한 번 더 강화할 수 있습니다. 탑마다 둘 가운데 하나를 고릅니다. 2장부터 한 판에 하나씩 열립니다.'),
           li('버티는 싸움', '공산에서는 견훤을 막을 수도 쓰러뜨릴 수도 없습니다. 견훤이 나타난 뒤 정해진 시간을 버티면 이깁니다.'),
-          li('호족의 성', '어느 편도 아닌 성입니다. 성을 눌러 예물(골드)을 보내면 바로, 무사를 보내면 조금 뒤에 한편이 됩니다. 한편이 되면 군사가 나와 길을 막고 건설지 둘이 열립니다. 내버려 두면 견훤의 군사가 빼앗고, 그 성에서 적이 더 나옵니다.'),
-          li('귀순', '왕건의 기술입니다. 왕건 둘레에서 힘이 반 아래로 빠진 적에게는 흰 깃발이 뜹니다. 그때 쓰면 셋까지 잠시 한편이 되어 함께 싸웁니다. 배와 매, 활 쏘는 기병, 숨어드는 군사, 적장은 돌아서지 않습니다.'),
+          li('호족의 성', '어느 편도 아닌 성입니다. 성을 눌러 예물(골드)을 보내면 바로, 무사를 보내면 조금 뒤에 한편이 됩니다. 한편이 되면 군사가 나와 길을 막고 건설지 둘이 열립니다. 내버려 두면 적이 빼앗고, 그 성에서 적이 더 나옵니다.'),
+          li('귀순', '왕건의 기술입니다. 왕건 둘레에서 힘이 반 아래로 빠진 적에게는 흰 깃발이 뜹니다. 그때 쓰면 셋까지 잠시 한편이 되어 함께 싸웁니다. 배와 수레, 매, 활 쏘는 기병, 숨어드는 군사, 적장은 돌아서지 않습니다.'),
+          Save.heroUnlocked('gyeonhwon') ? li('창을 내려놓는 병사', '견훤과 함께 싸우면, 견훤을 알아본 병사가 하나씩 창을 내려놓고 떠납니다. 견훤을 적이 지나는 길 곁에 세워 두세요.') : null,
           li('배', '배는 물길로 옵니다. 나루에 닿으면 타고 있던 군사가 내립니다. 물 위에 있을 때 부수면 아무도 내리지 못합니다.'),
           li('조기 호출', '다음 웨이브를 미리 부르면 보너스 골드를 받고, 주문을 다시 쓸 수 있는 때도 그만큼 당겨집니다.'),
           li('별', '생명을 90% 이상 남기면 별 3개, 40% 이상이면 2개입니다. 별로 업그레이드를 삽니다. 난이도와 상관없이 똑같이 받습니다.'),
@@ -534,5 +539,5 @@
     $('#nav-set').addEventListener('click', () => { A.play('ui'); openSettings(); });
   }
 
-  PK.Meta = { init, showTitle, showMap, openBriefing, showResult, showSoFar, openUpgrades, openHeroes, openCodex, openSettings, enemyInfo };
+  PK.Meta = { init, showTitle, showMap, openBriefing, showResult, showEnding, openUpgrades, openHeroes, openCodex, openSettings, enemyInfo };
 })();

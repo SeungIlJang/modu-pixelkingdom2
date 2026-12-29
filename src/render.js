@@ -102,9 +102,9 @@
   /* ── 적 ─────────────────────────────────────────────────── */
   // 특징(feat)이 몸통 밖으로 얼마나 튀어나오는지 — 체력 막대 위치와 아이콘 크기를 정할 때 쓴다(반지름의 배수)
   const FEAT_TOP = { hat: 1.35, rider: 1.45, pennon: 1.6, helm: 1.8, plume: 1.9, jar: 1.9, tower: 2.0, banner: 2.4, blade: 1.8, spear: 1.6, cap: 1.9, fur: 1.3, feather: 1.7,
-    hood: 1.25, crest: 1.75, ladder: 1.9, sail: 2.2, twosails: 1.9, tornsail: 1.9, horn: 1.2, oar: 1.6, sword: 1.5, club: 1.3, band: 1.2, crown: 1.65, greatsword: 2.3 };
+    hood: 1.25, crest: 1.75, ladder: 1.9, sail: 2.2, twosails: 1.9, tornsail: 1.9, horn: 1.2, oar: 1.6, sword: 1.5, club: 1.3, band: 1.2, crown: 1.65, greatsword: 2.3, roof: 1.75, bridge: 2.6 };
   const FEAT_SIDE = { wings: 2.2, tail: 2.1, flame: 1.7, ram: 1.75, bow: 1.7, daggers: 1.55, spikes: 1.55, aura: 1.75, orbit: 1.7, smoke: 1.75, blade: 1.3, pennon: 1.5,
-    sail: 1.5, twosails: 1.45, tornsail: 1.5, horn: 1.75, beak: 1.5, club: 1.4, oar: 1.35, ladder: 1.25, band: 1.5, drum: 1.5, greatsword: 1.35, shield: 1.25 };
+    sail: 1.5, twosails: 1.45, tornsail: 1.5, horn: 1.75, beak: 1.5, club: 1.4, oar: 1.35, ladder: 1.25, band: 1.5, drum: 1.5, greatsword: 1.35, shield: 1.25, roof: 1.3, bridge: 1.7 };
   function featExtent(t) {
     if (t.fig) return { top: 1.5, side: 1.45 }; // 무사의 모습(drawFigure)이 차지하는 범위
     let top = t.shape === 'ghost' ? 1.6 : 1.2, side = t.shape === 'ghost' ? 1.45 : 1.2; // 두건 쓴 몸은 위로 솟고 아래가 펄럭인다
@@ -166,6 +166,11 @@
       c.fillStyle = dark; for (const s of [-1, 0, 1]) c.fillRect(x + s * w * 0.72 - w * 0.2, ty - h - r * 0.22, w * 0.4, r * 0.24);
       c.fillStyle = '#1e1a16'; c.fillRect(x - w * 0.28, ty - h * 0.72, w * 0.56, h * 0.42);
     }
+    if (has('bridge')) { // 성 오르는 수레: 꼭대기에서 앞으로 비스듬히 내민 걸침 다리
+      const bx = x + face * r * 0.3, by = y - r * 1.72, ex = x + face * r * 1.55, ey = y - r * 2.4;
+      c.lineCap = 'round'; c.strokeStyle = dark; c.lineWidth = r * 0.36; c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke();
+      c.strokeStyle = '#6fbf9a'; c.lineWidth = r * 0.22; c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke(); c.lineCap = 'butt';
+    }
     if (has('ladder')) { // 성을 치는 군사가 등에 멘 사다리
       const x1 = x - face * r * 1.0, y1 = y + r * 0.9, x2 = x - face * r * 0.2, y2 = y - r * 1.8, ox = face * r * 0.36;
       c.strokeStyle = WOOD; c.lineWidth = Math.max(1.6, r * 0.14); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.moveTo(x1 + ox, y1); c.lineTo(x2 + ox, y2); c.stroke();
@@ -191,7 +196,7 @@
         c.beginPath(); c.moveTo(x - r * 0.74, my + r * 0.75); c.lineTo(x + r * 0.74, my + r * 0.75); c.moveTo(x - r * 0.69, my + r * 1.25); c.lineTo(x + r * 0.69, my + r * 1.25); c.stroke();
       }
     }
-    if (has('wheels')) { for (const s of [-1, 1]) { c.fillStyle = '#2a2420'; c.beginPath(); c.arc(x + s * r * 0.58, y + r * 0.88, r * 0.3, 0, TAU); c.fill(); c.fillStyle = '#8a7a66'; c.beginPath(); c.arc(x + s * r * 0.58, y + r * 0.88, r * 0.1, 0, TAU); c.fill(); } }
+    if (has('wheels')) { for (const s of [-1, 1]) { c.fillStyle = '#2a2420'; c.beginPath(); c.arc(x + s * r * 0.58, y + r * 0.92, r * 0.34, 0, TAU); c.fill(); c.strokeStyle = '#a8957a'; c.lineWidth = 1.4; c.stroke(); c.fillStyle = '#a8957a'; c.beginPath(); c.arc(x + s * r * 0.58, y + r * 0.88, r * 0.1, 0, TAU); c.fill(); } }
 
     /* 몸통 */
     const fig = t.fig && PK.HEROES[t.fig];
@@ -230,6 +235,10 @@
       c.fillStyle = WOOD; rrect(c, x - face * r * 0.2 + (face < 0 ? -r * 1.55 : 0), y - r * 0.05, r * 1.55, r * 0.44, r * 0.12); c.fill();
       c.fillStyle = '#3a3f48'; c.beginPath(); c.arc(x + face * r * 1.42, y + r * 0.17, r * 0.3, 0, TAU); c.fill();
       c.strokeStyle = dark; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - r * 0.9, y - r * 0.45); c.lineTo(x + r * 0.9, y - r * 0.45); c.stroke();
+    }
+    if (has('roof')) { // 충차의 지붕: 몸통보다 넓은 세모 지붕
+      c.fillStyle = '#6fbf9a'; c.beginPath(); c.moveTo(x - r * 1.22, topY + r * 0.24); c.lineTo(x, topY - r * 0.68); c.lineTo(x + r * 1.22, topY + r * 0.24); c.closePath(); c.fill();
+      c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
     }
     if (has('beak')) { c.fillStyle = '#f2b441'; tri(c, x + face * r * 0.7, y - r * 0.25, x + face * r * 0.7, y + r * 0.25, x + face * r * 1.5, y); }
     if (has('visor')) { c.strokeStyle = '#ff5a4a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - r * 0.55, y - r * 0.15); c.lineTo(x + r * 0.55, y - r * 0.15); c.stroke(); }
@@ -331,6 +340,26 @@
     if (has('smoke')) { c.fillStyle = 'rgba(200,205,212,.5)'; for (let i = 0; i < 3; i++) { const a = time * 0.9 + ph + (i * TAU) / 3; c.beginPath(); c.arc(x + Math.cos(a) * r * 1.4, y + r * 0.35 + Math.sin(a) * r * 0.45, r * (0.24 + 0.05 * i), 0, TAU); c.fill(); } }
 
   }
+  function label(c, text, x, y, color) {
+    c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.65)'; c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y);
+  }
+  // 흰 깃발: 돌아설 적, 창을 내려놓는 장수. (x, y)는 깃발의 왼쪽 위
+  function whiteFlag(c, x, y) {
+    c.strokeStyle = '#1c2129'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(x, y + 15); c.lineTo(x, y); c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y + 15); c.lineTo(x, y); c.stroke();
+    c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2129'; c.lineWidth = 1; c.beginPath(); c.rect(x, y, 11, 7.5); c.fill(); c.stroke();
+  }
+  // 일리천에서 군사들 앞에 나와 선 견훤과 왕건. 지금 고른 무사는 이미 싸움터에 있으므로 빼고 그린다
+  function drawGuest(c, G, hero) {
+    const ids = [G.who, 'wanggeon'].filter((id) => !hero || hero.heroId !== id), r = 12;
+    ids.forEach((id, i) => {
+      const x = G.x + (i - (ids.length - 1) / 2) * 34, spr = sprite('unitPx', id);
+      c.fillStyle = 'rgba(255,233,160,.22)'; c.beginPath(); c.ellipse(x, G.y + r * 0.9, r * 1.5, r * 0.6, 0, 0, TAU); c.fill();
+      shadow(c, x, G.y + r * 0.9, r);
+      if (spr) drawSprite(c, spr, x, G.y + r * 0.9, -1); else drawFigure(c, PK.HEROES[id], x, G.y, r, -1, 0);
+      label(c, PK.HEROES[id].name, x, G.y + r + 16, '#ffe9a0');
+    });
+  }
   function drawEnemy(c, e, time, icon) {
     const t = e.t, r = e.r, ph = (e.id || 0) * 1.7, face = e.face || 1;
     const stunned = e.stunT > 0;
@@ -363,7 +392,7 @@
     // 탑을 늦추는 적장(견훤): 그 힘이 닿는 둘레를 옅게 보여 준다
     if (t.frostAura) { c.setLineDash([5, 7]); c.strokeStyle = 'rgba(140,215,255,.38)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, t.frostAura.radius, 0, TAU); c.stroke(); c.setLineDash([]); }
     // 쓰러뜨릴 수 없는 적장(버티는 판): 금빛 점선 테가 돈다
-    if (e.invuln) { c.save(); c.translate(x, y); c.rotate(time * 0.8); c.setLineDash([7, 6]); c.strokeStyle = 'rgba(255,214,120,.95)'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, r + 10, 0, TAU); c.stroke(); c.restore(); }
+    if (e.invuln && !e.parley) { c.save(); c.translate(x, y); c.rotate(time * 0.8); c.setLineDash([7, 6]); c.strokeStyle = 'rgba(255,214,120,.95)'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, r + 10, 0, TAU); c.stroke(); c.restore(); }
     if (e.dotT > 0 && e.dotKind === 'burn') { for (const q of [-0.6, 0, 0.6]) flame(c, x + q * r, y - r * 0.55 + Math.abs(q) * r * 0.3, Math.max(3, r * 0.32), time, ph + q * 5); }
     else if (e.dotT > 0) { c.fillStyle = '#7ee06a'; for (let i = 0; i < 3; i++) { const a = time * 4 + i * 2.1; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.8, y - r - 3 - ((time * 12 + i * 5) % 8), 1.8, 0, TAU); c.fill(); } }
     // 힘이 빠졌다(연등): 분홍빛 아래 화살표
@@ -371,6 +400,8 @@
     if (e.vulnT > 0) { c.strokeStyle = '#c084fc'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 5, y - r - 6); c.lineTo(x, y - r - 1); c.lineTo(x + 5, y - r - 6); c.stroke(); }
     if (stunned) { c.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = time * 5 + (i * TAU) / 3; starPath(c, x + Math.cos(a) * r * 0.9, y - r - 7 + Math.sin(a) * 2, 3.4, 1.5, 4, 0); c.fill(); } }
     if (e.enraged) { c.strokeStyle = 'rgba(255,70,50,' + (0.5 + Math.sin(time * 10) * 0.3) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r + 7, 0, TAU); c.stroke(); }
+    // 창을 내려놓으러 오는 장수(일리천): 머리 위에 이름과 흰 깃발
+    if (e.parley) { const ty = y - (spr ? spr.h * es.k - r * 0.95 : r * featExtent(t).top) - 6; label(c, e.parley.name, x, ty, '#ffffff'); whiteFlag(c, x - face * r * 1.1, ty - 6); }
     if (!e.boss && e.hp < e.hpMax) hpbar(c, x - r, y - (spr ? spr.h * es.k - r * 0.95 : r * featExtent(t).top) - 5, r * 2, e.hp / e.hpMax);
   }
 
@@ -671,7 +702,7 @@
 
   /* ── 호족의 성 ─────────────────────────────────────────────
    * 편은 색만이 아니라 깃발의 모양과 성문으로도 가른다.
-   *   어느 편도 아님 = 깃발 없는 빈 깃대, 빗장 하나 / 한편 = 세모 깃발, 열린 문 / 견훤 편 = 두 갈래로 갈라진 깃발, 빗장 둘
+   *   어느 편도 아님 = 깃발 없는 빈 깃대, 빗장 하나 / 한편 = 세모 깃발, 열린 문 / 적의 편 = 두 갈래로 갈라진 깃발, 빗장 둘
    * 그림(castlePx)이 있으면 그것을 쓴다. */
   function drawCastle(c, o, time, icon) {
     const x = o.x, y = o.y, side = o.side;
@@ -862,10 +893,11 @@
   R.ring = function (x, y, r, color, life, width, fill) { fx.rings.push({ x, y, r, color, life: life || 0.4, t: 0, width: width || 3, fill: !!fill }); };
   R.beam = function (pts, color, life, width, jag) { fx.beams.push({ pts, color, life: life || 0.18, t: 0, width: width || 2, jag: !!jag }); };
   R.float = function (x, y, text, color, size, life) { if (fx.floats.length > 80) fx.floats.shift(); fx.floats.push({ x, y, text: String(text), color: color || '#fff', size: size || 12, life: life || 0.8, t: 0 }); };
-  // 적장이 떠나는 모습: 물러남(retreat)은 왔던 쪽으로 달아나고, 사로잡힘(captured · caught)은 밧줄에 묶여 그 자리에 선다
-  R.leave = function (e) {
+  // 떠나는 모습: 물러나는 적장(retreat)은 왔던 쪽으로 달아나고, 사로잡힌 적장(captured · caught)은 밧줄에 묶여 그 자리에 선다.
+  //   창을 내려놓은 병사(yield)는 그 자리에 창을 두고 왔던 쪽으로 걸어간다
+  R.leave = function (e, kind) {
     const t = PK.ENEMIES[e.type];
-    fx.ghosts.push({ t, x: e.x, y: e.y, r: e.r, face: e.face || 1, kind: (e.out && e.out.kind) || 'retreat', life: 2, time: 0 });
+    fx.ghosts.push({ t, x: e.x, y: e.y, x0: e.x, r: e.r, face: e.face || 1, kind: kind || (e.out && e.out.kind) || 'retreat', life: 2, time: 0 });
   };
   R.clearFx = function () { fx.parts.length = fx.rings.length = fx.beams.length = fx.floats.length = fx.ghosts.length = 0; shakeAmt = 0; };
   R.shake = function (a) { shakeAmt = Math.max(shakeAmt, a); };
@@ -878,14 +910,20 @@
     fx.beams = fx.beams.filter((b) => b.t < b.life);
     for (const f of fx.floats) { f.t += dt; f.y -= 18 * dt; }
     fx.floats = fx.floats.filter((f) => f.t < f.life);
-    for (const g of fx.ghosts) { g.time += dt; if (g.kind === 'retreat') g.x -= g.face * 80 * dt; }
+    for (const g of fx.ghosts) { g.time += dt; if (goesBack(g)) g.x -= g.face * (g.kind === 'yield' ? 45 : 80) * dt; }
     fx.ghosts = fx.ghosts.filter((g) => g.time < g.life);
   }
+  function goesBack(g) { return g.kind === 'retreat' || g.kind === 'yield'; }
   function drawGhosts(c) {
     for (const g of fx.ghosts) {
-      const q = g.time / g.life, t = g.t, away = g.kind === 'retreat';
+      const q = g.time / g.life, t = g.t, away = goesBack(g);
       c.globalAlpha = Math.max(0, 1 - q * q);
       drawEnemy(c, { t, r: g.r, x: g.x, y: g.y, face: away ? -g.face : g.face, id: 0, armor: t.armor || 0, mr: t.mr || 0, hp: 1, hpMax: 1, boss: true }, T, true);
+      if (g.kind === 'yield') { // 땅에 내려놓은 창
+        const gx = g.x0 + g.face * 6, gy = g.y + g.r * 0.95;
+        c.strokeStyle = '#8a5f34'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(gx - 12, gy + 2); c.lineTo(gx + 10, gy - 2); c.stroke();
+        c.fillStyle = '#e6ebf2'; tri(c, gx + 9, gy - 5, gx + 18, gy - 3.4, gx + 10, gy + 1.4);
+      }
       if (!away) { // 밧줄
         c.strokeStyle = '#d9b87a'; c.lineWidth = 3;
         for (const oy of [-0.15, 0.3]) { c.beginPath(); c.ellipse(g.x, g.y + g.r * oy, g.r * 1.2, g.r * 0.34, 0, 0, TAU); c.stroke(); }
@@ -1013,8 +1051,9 @@
     // 같은 높이에서는 우리 편을 적보다 앞에 그린다(지나가는 적 무리에 무사와 군사가 파묻히지 않게)
     for (const u of g.units) if (!u.dead) list.push({ y: u.y + (u.kind === 'hero' ? 10 : 4), k: 1, o: u });
     for (const e of g.enemies) if (!e.dead && !e.flying) list.push({ y: e.y, k: 2, o: e });
+    if (g.guest) list.push({ y: g.guest.y + 4, k: 4, o: g.guest });
     list.sort((a, b) => a.y - b.y);
-    for (const it of list) { if (it.k === 0) drawTower(c, it.o, time); else if (it.k === 1) drawUnit(c, it.o, time); else if (it.k === 3) drawCastle(c, it.o, time); else drawEnemy(c, it.o, time); }
+    for (const it of list) { if (it.k === 0) drawTower(c, it.o, time); else if (it.k === 1) drawUnit(c, it.o, time); else if (it.k === 3) drawCastle(c, it.o, time); else if (it.k === 4) drawGuest(c, it.o, g.hero); else drawEnemy(c, it.o, time); }
     for (const e of g.enemies) if (!e.dead && e.flying) drawEnemy(c, e, time);
     drawGhosts(c);
     // 호족의 성 위의 표시: 버티는 힘(어느 편도 아닐 때)과 설득이 쌓인 만큼의 테
@@ -1035,9 +1074,7 @@
     const turn = h && !h.dead && !h.envoy && h.skills.find((s) => s.unlocked && s.cdT <= 0 && s.def.kind === 'turn');
     if (turn) for (const e of g.turnable(turn.def)) {
       const fx0 = e.x + e.r * 0.2, fy = e.y - e.r * 2.3 - 12 + Math.sin(time * 6) * 1.5;
-      c.strokeStyle = '#1c2129'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(fx0, fy + 15); c.lineTo(fx0, fy); c.stroke();
-      c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(fx0, fy + 15); c.lineTo(fx0, fy); c.stroke();
-      c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2129'; c.lineWidth = 1; c.beginPath(); c.rect(fx0, fy, 11, 7.5); c.fill(); c.stroke();
+      whiteFlag(c, fx0, fy);
     }
     if (h) {
       if (h.dead) {
@@ -1046,6 +1083,8 @@
       } else if (ui.sel && ui.sel.kind === 'hero') {
         c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(h.x, h.y, h.r + 9, 0, TAU); c.stroke(); c.setLineDash([]);
         if (h.ranged) { c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1.5; c.beginPath(); c.arc(h.x, h.y, h.ranged.range, 0, TAU); c.stroke(); }
+        // 견훤: 이 둘레의 병사가 창을 내려놓는다
+        if (h.sway) { c.setLineDash([3, 6]); c.strokeStyle = 'rgba(255,233,160,.6)'; c.lineWidth = 1.5; c.beginPath(); c.arc(h.x, h.y, h.sway.radius, 0, TAU); c.stroke(); c.setLineDash([]); }
         if (PK.dist(h.x, h.y, h.rally.x, h.rally.y) > 6) flag(c, h.rally.x, h.rally.y, h.color);
       }
     }

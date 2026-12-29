@@ -7,6 +7,8 @@
  *   말 위에서 활 쏘는 적(shoot), 버티는 판(stage.holdout — 적장을 쓰러뜨릴 수 없고, 정해진 시간을 버티면 이긴다).
  *   3장에서 더한 것: 귀순(왕건의 기술 — 힘이 빠진 적 병사가 잠시 한편이 된다. turnable · turnEnemy),
  *   처음부터 한편인 성(castles[].side 'ally'), 배를 불러 모으는 적장(상귀 — 배는 물길의 들머리에서 온다).
+ *   4장에서 더한 것: 창을 내려놓는다(layDown — 싸우지 않고 떠난다). 견훤 곁의 후백제 병사(무사의 sway)와
+ *   24번 일리천에 오는 장수 넷(stage.parley)이 그렇게 한다. 귀순과 달리 우리 편으로 싸우지는 않는다.
  */
 (function () {
   const PK = (window.PK = window.PK || {});
@@ -38,6 +40,7 @@
       this.spawned = 0; this.phaseIdx = 0; this.enraged = false;
       this.boat = !!t.boat; this.landD = this.boat ? PK.waterEnd(g.stage, path.idx) : 0; // 배는 나루(landD)까지만 온다
       this.raid = null; // 성을 치러 가는 군사라면 그 성
+      this.parley = null; // 창을 내려놓으러 오는 장수라면 { name 이름, stop 멈춰 서는 거리 }
       const p = path.pos(this.d);
       this.x = p.x; this.y = p.y; this.face = 1;
     }
@@ -104,6 +107,7 @@
       if (p.x !== this.x) this.face = p.x > this.x ? 1 : -1;
       this.x = p.x; this.y = p.y;
       if (this.boat && this.d >= this.landD) { g.landBoat(this); return; }
+      if (this.parley && this.d >= this.parley.stop) { g.parleyStop(this); return; }
       if (this.raid && this.raid.side === 'neutral' && this.d >= this.raid.gd) { g.siegeEnter(this); return; }
       if (this.d >= this.path.total) this.leaked = true;
     }
@@ -215,12 +219,13 @@
       this.over = false; this.won = false;
       // 버티는 판: 마지막 웨이브(적장)가 시작되면 holdT 가 줄기 시작하고, 0이 되면 이긴다. 그 전에는 null.
       this.holdMax = stage.holdout ? stage.holdout.secs : 0; this.holdT = null;
-      this.stats = { kills: 0, earned: 0, spent: 0, leaked: 0, bonus: 0, sunk: 0, landed: 0, turned: 0 };
+      this.stats = { kills: 0, earned: 0, spent: 0, leaked: 0, bonus: 0, sunk: 0, landed: 0, turned: 0, yielded: 0 };
       this.seen = {};
       this.spellScale = PK.spellScale(stage.id);
       this.spells = {};
       for (const id of PK.SPELL_ORDER) this.spells[id] = { id, enabled: !!this.caps.spells[id], cd: PK.SPELLS[id].cd * this.mods.spellCd, cdT: 0 };
       this.hero = null;
+      this.guest = null; // 일리천에서 앞에 나와 선 사람 { who, x, y, left 아직 오지 않은 장수의 수, until 사라지는 때 }
       if (this.caps.hero && opts.hero) this.spawnHero(opts.hero.id, opts.hero.level);
       for (const c of this.castles) if (c.def.side === 'ally') this.castleTurn(c, 'ally', 'start'); // 처음부터 한편인 성
     }
@@ -404,6 +409,7 @@
       u.heroId = id; u.level = level; u.respT = 0;
       u.skills = H.skills.map((sk) => ({ def: sk, cdT: 0, unlocked: level >= sk.lvl }));
       u.envoy = null; // 호족의 성을 설득하러 가 있으면 그 성
+      u.sway = H.sway || null; u.swayT = 1; // 알아보는 병사가 있는 무사(견훤)
       this.hero = u;
       return u;
     }
@@ -457,11 +463,11 @@
       s.cdT = d.cd;
       return true;
     }
-    // 귀순할 적: 무사 둘레에서 힘이 빠진 병사 가운데 튼튼한 차례로 n 명. 적장 · 배 · 하늘의 적 · 붙어 싸우지 않는 적은 빠진다
+    // 귀순할 적: 무사 둘레에서 힘이 빠진 병사 가운데 튼튼한 차례로 n 명. 적장 · 배 · 수레 · 하늘의 적 · 붙어 싸우지 않는 적은 빠진다
     turnable(d) {
       const h = this.hero;
       if (!h || h.dead) return [];
-      return this.enemies.filter((e) => !e.dead && !e.leaked && !e.boss && !e.boat && !e.flying && e.dmgMax > 0 &&
+      return this.enemies.filter((e) => !e.dead && !e.leaked && !e.boss && !e.boat && !e.flying && !e.t.cart && e.dmgMax > 0 &&
         e.hp <= e.hpMax * d.below && dist(h.x, h.y, e.x, e.y) <= d.radius + e.r * 0.5).sort((a, b) => b.hpMax - a.hpMax || a.id - b.id).slice(0, d.n);
     }
     // 적 병사가 창을 돌린다: 적으로는 사라지고(현상금은 받는다), 그 자리에서 제 힘 그대로 잠시 우리 편으로 싸운다
@@ -473,6 +479,33 @@
       u.lvl = 1; u.face = -e.face;
       u.look = { t: e.t, r: e.r, id: e.id, armor: e.armor, mr: e.mr }; // 화면은 적일 때의 모습에 우리 깃발을 달아 그린다
       this.ev('turned', { x: e.x, y: e.y, bounty: e.bounty });
+    }
+
+    /* ── 창을 내려놓는다 ──────────────────────────────────────
+     *   그 자리에서 싸움을 그만두고 떠난다. 쓰러뜨린 것과 같이 현상금을 받는다. */
+    layDown(e, name) {
+      e.dead = true;
+      this.gold += e.bounty; this.stats.earned += e.bounty; this.stats.kills++; this.stats.yielded++;
+      this.ev('yield', { x: e.x, y: e.y, type: e.type, r: e.r, face: e.face, bounty: e.bounty, name: name || null });
+    }
+    // 견훤 둘레에서 창을 내려놓을 병사: 가장 가까운 사람 하나. 적장 · 배 · 수레 · 하늘의 적은 빠진다
+    swayTarget(h) {
+      let best = null, bd = h.sway.radius;
+      for (const e of this.enemies) {
+        if (e.dead || e.leaked || e.boss || e.boat || e.flying || e.t.cart || e.parley) continue;
+        const dd = dist(h.x, h.y, e.x, e.y);
+        if (dd <= bd) { bd = dd; best = e; }
+      }
+      return best;
+    }
+    // 창을 내려놓으러 오는 장수가 멈춰 섰다. 마지막 장수까지 내려놓으면 그것을 본 적들이 잠시 멈춘다
+    parleyStop(e) {
+      const P = this.stage.parley, G = this.guest;
+      this.layDown(e, e.parley.name);
+      if (!G || --G.left > 0) return;
+      G.until = this.time + 4;
+      for (const o of this.enemies) if (!o.dead && !o.leaked && !o.boss && !o.boat) o.stunT = Math.max(o.stunT, P.daze);
+      this.ev('dazed', { x: e.x, y: e.y, secs: P.daze });
     }
 
     /* 주문 */
@@ -510,6 +543,14 @@
         const n = Math.max(1, Math.round((w.budget * PK.CASTLE.share) / PK.ENEMIES[c.def.foe].threat));
         for (let i = 0; i < n; i++) this.spawnQueue.push({ at: t0 + 2 + i * 0.9, type: c.def.foe, path: c.def.path, d0: c.gd });
         this.ev('castleOut', { x: c.x, y: c.y, n });
+      }
+      // 일리천: 견훤이 앞에 나와 서고, 그를 알아본 장수들이 창을 내려놓으러 온다
+      const P = this.stage.parley;
+      if (P && P.wave === this.waveIndex + 1) {
+        const total = this.paths[0].total;
+        P.names.forEach((name, i) => this.spawnQueue.push({ at: t0 + 2 + i * 1.1, type: P.type, path: 0, parley: { name, stop: total * P.stop - i * 44 } }));
+        this.guest = { who: P.who, x: P.at[0], y: P.at[1], left: P.names.length, until: null };
+        this.ev('parley', { who: P.who, n: P.names.length, x: P.at[0], y: P.at[1] });
       }
       this.spawnQueue.sort((a, b) => a.at - b.at);
       this.phase = 'spawning';
@@ -785,6 +826,7 @@
         const s = this.spawnQueue.shift();
         const e = this.spawnEnemy(s.type, this.paths[s.path] || this.paths[0], s.d0 || 0);
         if (s.raid != null) e.raid = this.castles[s.raid] || null;
+        if (s.parley) { e.parley = s.parley; e.invuln = true; } // 싸우러 온 것이 아니므로 탑도 쏘지 않는다
       }
       if (this.phase === 'spawning' && !this.spawnQueue.length) {
         if (this.waveIndex < this.waves.length - 1) { this.phase = 'interval'; this.nextWaveT = this.waves[this.waveIndex].interval; }
@@ -821,6 +863,11 @@
           if (h.respT <= 0) { h.dead = false; h.hp = h.hpMax; h.x = h.rally.x; h.y = h.rally.y; h.enemy = null; h.idleT = 0; this.ev('revive', { x: h.x, y: h.y }); }
         }
         for (const s of h.skills) if (s.cdT > 0) s.cdT -= dt;
+        // 견훤을 알아본 병사가 창을 내려놓는다(곁에 병사가 있을 때만 때가 간다)
+        if (h.sway && !h.dead && !h.envoy) {
+          h.swayT -= dt;
+          if (h.swayT <= 0) { const e = this.swayTarget(h); if (e) { this.layDown(e); h.swayT = h.sway.every; } else h.swayT = 0; }
+        }
         // 성 앞에 서 있는 동안 설득이 쌓인다(싸움이 벌어지는 동안에만 — 준비 시간에는 쌓이지 않는다)
         const c = h.envoy;
         if (c && !h.dead && this.phase !== 'prep' && dist(h.x, h.y, h.rally.x, h.rally.y) < 6) {
@@ -828,6 +875,7 @@
           if (c.talk >= this.castleNeed(c)) this.castleTurn(c, 'ally', 'hero');
         }
       }
+      if (this.guest && this.guest.until !== null && this.time >= this.guest.until) this.guest = null;
       for (const t of this.towers) t.update(dt);
       for (const c of this.castles) if (c.tower) c.tower.update(dt);
 

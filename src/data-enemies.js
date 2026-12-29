@@ -1,5 +1,5 @@
 /*
- * data-enemies.js — 적 편성: 첫 판 당나라군(698) · 1장 도적, 후백제군, 수군, 바다 도적, 반란군(901~918) · 2장과 3장 견훤의 군대(920~934)
+ * data-enemies.js — 적 편성: 첫 판 당나라군(698) · 1장 도적, 후백제군, 수군, 바다 도적, 반란군(901~918) · 2장과 3장 견훤의 군대(920~934) · 4장 신검의 후백제군(935~936)
  *   (전부 도형. 색이 아니라 "몸 모양 + 표식"으로 구분된다. 색은 어느 무리인지 알리는 데만 쓴다)
  *   있던 사람만 적장으로 세운다(SEASON2-PLAN.md 「역사에 맞추는 원칙」). 병사는 이름 없는 군사다.
  *   shape: 몸 모양 / feat: 덧붙는 표식(창·투구·돛·깃발 등)
@@ -8,6 +8,8 @@
  *     boat  : 배. 물길로 와서 뭍(나루)에 닿으면 carry 의 군사를 내려놓는다. 물 위에서 부서지면 아무도 내리지 못한다. 병사로 막을 수 없다.
  *     siege : 성을 치는 군사. 길을 오다 어느 편도 아닌 호족의 성에 닿으면 성으로 들어가 성의 「버티는 힘」을 깎는다.
  *     summon.type 이 배면(상귀) 적장 곁이 아니라 물길의 들머리에서 배가 온다.
+ *     cart  : 사람이 아니라 수레다. 귀순하거나 창을 내려놓지 않는다.
+ *     parley: 싸우러 오는 것이 아니라 창을 내려놓으러 오는 장수(24번 일리천). 다치지 않고, 막을 수도 없다(engine.js 「창을 내려놓는다」).
  *     shoot : 말 위에서 활을 쏜다. 붙어 싸우지 않고 달리면서, 닿는 거리 안의 군사와 무사를 쏜다 { range, dmg, cd }. 군사로 막을 수 없다.
  *   시즌 1에서 물려받은 재주: heal 둘레의 적을 낫게 한다 · summon 걸어오면서 적을 불러 모은다 · silence 가까운 탑을 잠시 멈춘다 ·
  *     frostAura 가까운 탑을 늦춘다 · enrage 체력이 줄면 빨라진다
@@ -42,7 +44,7 @@
     /* ── 1장 · 후백제군 (903년 나주, 906년 사화진, 909년 덕진포) ── */
     hfoot: { name: '후백제 보졸', world: 2, shape: 'circle', feat: ['crest', 'spear'], color: '#3f9a6c', r: 9,
       hp: 28, speed: 55, dmg: [2, 4], cd: 1.0, gap: 0.7,
-      desc: '투구에 깃을 꽂은 견훤의 군사.', tip: '어느 탑으로나 잡을 수 있다.' },
+      desc: '투구에 깃을 꽂은 후백제 군사.', tip: '어느 탑으로나 잡을 수 있다.' },
     hscout: { name: '후백제 기병', world: 2, shape: 'arrow', feat: ['rider', 'spear'], color: '#a98a6a', rider: '#3f9a6c', r: 10,
       hp: 34, speed: 112, dmg: [2, 5], cd: 0.8, gap: 0.45,
       desc: '창을 앞으로 겨누고 말을 달린다. 아주 빠르다.', tip: '병영의 군사로 길을 막고 궁수탑으로 잡는다.' },
@@ -51,7 +53,7 @@
       desc: '쇠 갑옷을 입고 큰 칼을 들었다. 화살이 잘 안 통한다.', tip: '법사탑이 잘 듣는다.' },
     sieger: { name: '성을 치는 군사', world: 2, shape: 'pentagon', feat: ['ladder', 'pennon'], color: '#2f8f7a', r: 10, siege: true,
       hp: 62, speed: 52, dmg: [3, 6], cd: 1.0, gap: 0.9,
-      desc: '사다리를 멘 견훤의 군사. 길을 오다가 호족의 성으로 들어가 성을 빼앗으려 한다.', tip: '성에 닿기 전에 잡는다. 성을 먼저 한편으로 만들면 그냥 지나간다.' },
+      desc: '사다리를 멘 후백제 군사. 길을 오다가 호족의 성으로 들어가 성을 빼앗으려 한다.', tip: '성에 닿기 전에 잡는다. 성을 먼저 한편으로 만들면 그냥 지나간다.' },
     warship: { name: '싸움배', world: 2, shape: 'boat', feat: ['sail', 'noface'], color: '#7a5a3a', r: 16, boat: true, unblockable: true,
       hp: 120, speed: 30, armor: 0.1, gap: 2.6, carry: { type: 'marine', n: 3 },
       desc: '후백제의 싸움배. 물길로 와서 나루에 닿으면 수군 셋이 내린다.', tip: '물 위에 있을 때 부수면 아무도 내리지 못한다. 물가에 탑을 세운다.' },
@@ -86,9 +88,9 @@
     drummer: { name: '북 치는 군사', world: 3, shape: 'pentagon', feat: ['drum'], color: '#4fa07a', r: 10,
       hp: 140, speed: 50, mr: 0.4, dmg: [3, 6], cd: 1.2, gap: 2.5, heal: { every: 3, radius: 90, amount: 30 },
       desc: '북을 쳐서 둘레의 군사를 북돋는다. 다친 적이 다시 힘을 낸다.', tip: '가장 먼저 잡는다. 법술은 잘 안 들으니 화살과 돌로.' },
-    gapsa: { name: '견훤의 갑사', world: 3, shape: 'octagon', feat: ['visor', 'spear'], color: '#2a6a52', r: 13,
+    gapsa: { name: '으뜸 갑사', world: 3, shape: 'octagon', feat: ['visor', 'spear'], color: '#2a6a52', r: 13,
       hp: 540, speed: 55, armor: 0.6, dmg: [18, 30], cd: 1.1, lives: 2, gap: 1.8,
-      desc: '얼굴까지 가린 견훤의 으뜸 군사. 갑옷을 두르고도 빠르다. 놓치면 목숨이 둘 줄어든다.', tip: '법사탑을 모아 두고 병영으로 붙잡는다.' },
+      desc: '얼굴까지 가린 후백제의 으뜸 군사. 갑옷을 두르고도 빠르다. 놓치면 목숨이 둘 줄어든다.', tip: '법사탑을 모아 두고 병영으로 붙잡는다.' },
     flagman: { name: '깃발 든 군사', world: 3, shape: 'pentagon', feat: ['banner'], color: '#58a888', r: 11,
       hp: 310, speed: 44, mr: 0.6, dmg: [5, 10], cd: 1.2, gap: 3, summon: { type: 'hfoot', n: 2, every: 7, max: 8 },
       desc: '긴 깃발을 들고 걸어오면서 보졸을 불러 모은다.', tip: '멀리 있을 때 화살과 돌로 먼저 잡는다.' },
@@ -135,7 +137,7 @@
       desc: '돛이 둘 달린 큰 배. 느리지만 튼튼하다. 나루에 닿으면 수군 다섯이 내린다.', tip: '물가에 탑을 모아 세워 물 위에서 부순다.' },
     hhawk: { name: '길들인 매', world: 4, shape: 'diamond', feat: ['wings', 'beak'], color: '#9a7b56', r: 9, flying: true,
       hp: 60, speed: 84, gap: 0.6,
-      desc: '견훤의 군대가 날려 보낸 매. 하늘을 날아서 군사가 막지 못한다.', tip: '투석기는 맞히지 못한다. 궁수탑과 법사탑으로 잡는다.' },
+      desc: '후백제군이 날려 보낸 매. 하늘을 날아서 군사가 막지 못한다.', tip: '투석기는 맞히지 못한다. 궁수탑과 법사탑으로 잡는다.' },
 
     /* ── 3장 · 적장 (930년 고창 · 932년 예성강 · 933년 사탄과 자도 · 934년 운주) ── */
     gyeonhwon2: { name: '견훤', from: '후백제', world: 4, px: 'gyeonhwon', shape: 'diamond', feat: ['crown', 'spear', 'aura'], color: '#1f7a5a', r: 24, boss: true,
@@ -153,6 +155,17 @@
       heal: { every: 4, radius: 120, amount: 40 }, enrage: { below: 0.35, speed: 1.45 }, threat: 520, bounty: 360,
       out: { kind: 'retreat', say: '신검이 달아난다!', title: '신검을 물리쳤다!' },
       desc: '견훤의 맏아들. 둘레의 군사를 북돋아 다친 곳을 낫게 하고, 힘이 빠지면 거세게 몰아친다.', tip: '둘레의 군사부터 잡는다. 불화살 비는 막판을 위해 아껴 둔다.' },
+
+    /* ── 4장 · 신검의 후백제군 (935년 나주 ~ 936년 일리천). 수치의 뼈대는 시즌 1의 충차 · 공성탑. 적장 신검은 3장의 것을 그대로 쓴다 ── */
+    hram: { name: '충차', world: 5, shape: 'square', feat: ['roof', 'ram', 'wheels', 'noface'], color: '#8a6238', r: 17, cart: true,
+      hp: 1500, speed: 29, dmg: [28, 46], cd: 1.6, lives: 3, gap: 3.4,
+      desc: '지붕을 씌운 수레에 굵은 통나무를 매달았다. 느리고 아주 튼튼하다. 놓치면 목숨이 셋 줄어든다.', tip: '느리니까 탑을 모아서 오래 때린다. 군사로 붙잡아 둔다.' },
+    hsiege: { name: '성 오르는 수레', world: 5, shape: 'square', feat: ['tower', 'bridge', 'wheels', 'noface'], color: '#6e4a2e', r: 19, cart: true,
+      hp: 2100, speed: 25, armor: 0.45, mr: 0.45, dmg: [45, 70], cd: 1.8, lives: 4, gap: 5,
+      desc: '성벽에 걸치는 다리를 단 높은 수레. 화살도 법술도 잘 듣지 않는다. 놓치면 목숨이 넷 줄어든다.', tip: '불화살 비는 막지 못한다. 탑을 길 앞쪽부터 늘어세워 오래 때린다.' },
+    hgeneral: { name: '후백제 장수', world: 5, px: 'gapsa', shape: 'octagon', feat: ['plume', 'spear'], color: '#3f8f74', r: 15, hidden: true, parley: true, unblockable: true,
+      hp: 1200, speed: 64, armor: 0.3, gap: 1.2, bounty: 40,
+      desc: '견훤을 알아보고 창을 내려놓는 후백제의 장수.', tip: '싸우지 않아도 된다.' },
   });
 
   // 같은 뼈대를 다른 무리가 쓸 때: 수치는 그대로, 이름·모습만 다르다

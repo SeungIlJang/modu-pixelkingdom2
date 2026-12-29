@@ -18,12 +18,14 @@
     hero: '무사가 함께 싸웁니다! 무사를 누른 뒤 원하는 곳을 누르면 그곳으로 가서 싸웁니다. 기술은 아래 단추로 씁니다.',
     meteor: '「불화살 비」 주문이 열렸습니다. 적이 뭉친 곳에 쏟아부으세요. 한 번 쓰면 다시 쓰기까지 시간이 걸립니다.',
     pause: '일시정지(❚❚) 중에도 탑을 짓고 강화할 수 있습니다. 급할 때는 멈추고 생각하세요.',
-    castle: '길 옆에 호족의 성이 있습니다. 성을 눌러서 예물(골드)을 보내거나 무사를 보내, 견훤의 군사가 오기 전에 한편으로 만드세요.',
+    castle: '길 옆에 호족의 성이 있습니다. 성을 눌러서 예물(골드)을 보내거나 무사를 보내, 적이 오기 전에 한편으로 만드세요.',
     boat: '물길로 배가 옵니다. 배가 나루에 닿으면 군사가 내립니다. 물가의 건설지에 탑을 세워, 물 위에 있을 때 부수세요.',
     friend: '이 고을의 성은 처음부터 한편입니다. 성의 군사가 길을 막고, 성에 딸린 건설지 둘도 바로 쓸 수 있습니다.',
     turn: '왕건의 새 기술 「귀순」을 쓸 수 있습니다. 왕건 둘레에서 흰 깃발이 뜬 적은 힘이 빠진 적입니다. 그때 쓰면 잠시 한편이 됩니다.',
+    sway: '견훤을 알아본 후백제 병사가 하나씩 창을 내려놓고 떠납니다. 견훤을 적이 지나는 길 곁에 세워 두세요.',
   };
-  const SIDE = { neutral: '어느 편도 아님', ally: '한편', enemy: '견훤 편' };
+  const rival = () => PK.rivalOf(stage); // 호족의 성을 노리는 쪽의 우두머리(견훤, 4장에서는 신검)
+  const sideName = (side) => (side === 'neutral' ? '어느 편도 아님' : side === 'ally' ? '한편' : rival() + ' 편');
 
   let game = null, stage = null, cfg = null;
   let raf = 0, lastTs = 0, paused = false, speed = 1, touch = false, ended = false, endTimer = 0;
@@ -122,7 +124,7 @@
   function finish() {
     halt();
     const g = game;
-    PK.Meta.showResult({ sid: stage.id, won: g.won, lives: g.lives, livesMax: g.livesMax, time: g.time, kills: g.stats.kills, bonus: g.stats.bonus, hold: g.holdT != null,
+    PK.Meta.showResult({ sid: stage.id, won: g.won, lives: g.lives, livesMax: g.livesMax, time: g.time, kills: g.stats.kills, yielded: g.stats.yielded, bonus: g.stats.bonus, hold: g.holdT != null,
       leaked: g.stats.leaked, wave: g.waveIndex + 1, waves: g.waves.length, heroId: cfg.heroId, diff: cfg.diff });
   }
 
@@ -133,6 +135,7 @@
     for (let i = 0; i < evs.length; i++) onEvent(evs[i]);
     evs.length = 0;
   }
+  const COUNT = ['', '하나', '둘', '셋', '넷'];
   const SHAKE_SKILLS = ['smash', 'cleave', 'roar', 'fireball', 'flood', 'charge', 'lion']; // 화면이 흔들리는 기술
   function onEvent(e) {
     switch (e.t) {
@@ -147,6 +150,17 @@
         break;
       // 귀순: 적 병사가 창을 돌렸다
       case 'turned': R.ring(e.x, e.y, 26, '#9fd0ff', 0.5, 3); R.burst(e.x, e.y - 6, '#9fd0ff', { n: 10, speed: 70, life: 0.5 }); break;
+      // 창을 내려놓았다: 싸우지 않고 왔던 길로 돌아간다(견훤을 알아본 병사, 일리천의 장수)
+      case 'yield':
+        R.leave(e, 'yield'); R.ring(e.x, e.y, 26, '#ffffff', 0.5, 3);
+        R.float(e.x, e.y - e.r - 16, (e.name ? PK.josa(e.name, '이/가') + ' ' : '') + '창을 내려놓았다', '#ffffff', e.name ? 14 : 12, 1.5);
+        if (e.bounty) R.float(e.x, e.y - e.r - 2, '+' + e.bounty, '#ffd23f', 11, 0.8);
+        A.play(e.name ? 'upgrade' : 'heal'); break;
+      // 일리천: 견훤이 앞에 나와 서자 후백제의 장수들이 달려온다
+      case 'parley': R.ring(e.x, e.y, 60, '#ffe9a0', 0.9, 4); A.play('crown'); banner(PK.josa(PK.HEROES[e.who].name, '이/가') + ' 앞에 나와 섰다!', 'win', 3.4, '옛 임금을 알아본 후백제의 장수 ' + COUNT[e.n] + '이 달려온다. 싸우러 오는 것이 아니다'); break;
+      case 'dazed':
+        R.ring(e.x, e.y, 260, '#ffffff', 1, 5); A.play('crown');
+        banner('장수 ' + COUNT[game.stage.parley.names.length] + '이 창을 내려놓았다!', 'win', 3, rival() + '의 군사들이 놀라서 ' + e.secs + '초 동안 멈춰 섰다'); break;
       case 'meteorCast': R.beam([{ x: e.x + 150, y: e.y - 420 }, { x: e.x, y: e.y }], '#ffb36b', 0.55, 7); R.ring(e.x, e.y, e.r, '#ff7043', 0.55, 2); A.play('meteorCast'); break;
       case 'meteor':
         R.ring(e.x, e.y, e.r, '#ff7043', 0.6, 5, true); R.ring(e.x, e.y, e.r * 1.3, '#ffd9a0', 0.45, 3);
@@ -167,7 +181,7 @@
           A.play('spec'); banner('호족의 성이 한편이 되었다!', 'win', 2.6, e.how === 'gift' ? '예물을 받았다. 군사와 건설지를 내어 준다' : '무사의 말에 마음을 열었다. 군사와 건설지를 내어 준다');
         } else {
           R.ring(e.x, e.y, 70, '#ff4a3a', 0.8, 6); R.burst(e.x, e.y - 10, '#ff6b5a', { n: 20, speed: 110, life: 0.7 }); R.shake(7);
-          A.play('enrage'); banner('성이 견훤에게 넘어갔다!', 'lose', 2.8, '웨이브마다 성에서 적이 나온다. 예물이나 무사로 되찾을 수 있다');
+          A.play('enrage'); banner('성이 ' + rival() + '에게 넘어갔다!', 'lose', 2.8, '웨이브마다 성에서 적이 나온다. 예물이나 무사로 되찾을 수 있다');
         }
         if (ui.sel && (ui.sel.kind === 'castle' || ui.sel.kind === 'spot')) renderPopup();
         break;
@@ -240,7 +254,8 @@
     const raid = w.groups.find((g) => g.raid != null && game.castles[g.raid] && game.castles[g.raid].side === 'neutral');
     if (e.hold) banner(e.hold + '초를 버텨라!', 'boss', 3.6, PK.josa(PK.ENEMIES[PK.stageBosses(stage)[0]].name, '은/는') + ' 막을 수도 쓰러뜨릴 수도 없다');
     else if (e.boss) banner('적장 등장 — ' + PK.stageBosses(stage).map((b) => PK.ENEMIES[b].name).join(' · '), 'boss', 2.6);
-    else if (raid) banner('견훤의 군사가 성을 치러 온다!', 'warn', 2.8, '성에 닿기 전에 막아라. 성을 먼저 얻으면 그냥 지나간다');
+    else if (stage.parley && e.n === stage.parley.wave) { /* 일리천의 장수들을 알리는 글(parley)이 대신 나온다 */ }
+    else if (raid) banner(rival() + '의 군사가 성을 치러 온다!', 'warn', 2.8, '성에 닿기 전에 막아라. 성을 먼저 얻으면 그냥 지나간다');
     else if (e.last) banner('마지막 웨이브!', 'warn', 2.2);
     else banner('웨이브 ' + e.n + ' / ' + e.total, '', 1.6, THEME[w.theme]);
     A.play(e.boss ? 'bossWave' : 'wave');
@@ -298,6 +313,7 @@
     else if (game.castles.some((c) => c.side !== 'ally') && tip('castle')) { /* 호족의 성 안내 */ }
     else if (game.castles.some((c) => c.side === 'ally') && tip('friend')) { /* 처음부터 한편인 성 안내 */ }
     else if (game.hero && game.hero.skills.some((s) => s.unlocked && s.def.kind === 'turn') && tip('turn')) { /* 귀순 안내 */ }
+    else if (game.hero && game.hero.sway && tip('sway')) { /* 견훤 안내 */ }
     else if (stage.water && tip('boat')) { /* 배 안내 */ }
     else if (game.hero && tip('hero')) { /* 무사 안내 */ }
     else if (caps.spells.meteor && tip('meteor')) { /* 불화살 비 안내 */ }
@@ -499,7 +515,7 @@
   }
   function castleMenu(p, c) {
     const pips = c.side === 'neutral' ? ' · 버티는 힘 ' + '●'.repeat(Math.max(0, c.hold)) + '○'.repeat(Math.max(0, PK.CASTLE.hold - c.hold)) : '';
-    p.appendChild(el('div', { class: 'pp-head' }, R.icon('castle', c.side, 36), el('div', null, el('b', { text: '호족의 성' }), el('small', { text: SIDE[c.side] + pips }))));
+    p.appendChild(el('div', { class: 'pp-head' }, R.icon('castle', c.side, 36), el('div', null, el('b', { text: '호족의 성' }), el('small', { text: sideName(c.side) + pips }))));
     if (c.side === 'ally') {
       p.appendChild(el('div', { class: 'pp-stat', text: statLine(c.tower.s) }));
       p.appendChild(el('div', { class: 'pp-note', text: '성의 군사가 길을 막습니다. 건설지 둘이 열렸습니다. 한편이 된 성은 다시 빼앗기지 않습니다.' }));
@@ -508,7 +524,7 @@
       p.appendChild(row);
       return;
     }
-    p.appendChild(el('div', { class: 'pp-note opt', text: c.side === 'enemy' ? '견훤에게 넘어간 성입니다. 웨이브마다 적이 나옵니다. 되찾을 수 있습니다.' : '고을의 성주가 지켜보고 있습니다. 견훤의 군사가 닿기 전에 한편으로 만드세요.' }));
+    p.appendChild(el('div', { class: 'pp-note opt', text: c.side === 'enemy' ? rival() + '에게 넘어간 성입니다. 웨이브마다 적이 나옵니다. 되찾을 수 있습니다.' : '고을의 성주가 지켜보고 있습니다. ' + rival() + '의 군사가 닿기 전에 한편으로 만드세요.' }));
     const cost = game.castleCost(c);
     const gift = el('button', { class: 'pp-wide up', type: 'button', 'data-cost': cost },
       el('span', { class: 'pp-spec-txt' }, el('b', { text: '예물 보내기' }), el('small', { text: '바로 한편이 됩니다' })), costTag(cost));

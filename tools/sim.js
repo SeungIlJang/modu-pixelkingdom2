@@ -194,7 +194,7 @@ function play(stage, cfg) {
   }
   // 성: 끝났을 때의 편(a 한편 / e 견훤 편 / n 어느 편도 아님) · 어떻게(gift 예물 / hero 무사 / siege 빼앗김) · 한편이 된 때
   const castles = g.castles.map((c, i) => ({ side: c.side[0], how: c.how, at: gotAt[i] === null ? null : Math.round(gotAt[i]) }));
-  return { id: stage.id, won: g.won, castles, sunk: g.stats.sunk, landed: g.stats.landed, turned: g.stats.turned, lives: g.lives, time: g.time, wave: g.waveIndex + 1, waves: g.waves.length,
+  return { id: stage.id, won: g.won, castles, sunk: g.stats.sunk, landed: g.stats.landed, turned: g.stats.turned, yielded: g.stats.yielded, lives: g.lives, time: g.time, wave: g.waveIndex + 1, waves: g.waves.length,
     towers: g.towers.length, goldLeft: Math.round(g.gold), earned: g.stats.earned, kills: g.stats.kills, stars: g.stars(), bossProg,
     lv: g.towers.map((t) => t.level).sort().join('') };
 }
@@ -268,7 +268,7 @@ function row(st, cfg) {
     (r.wave + '/' + r.waves).padStart(6), PK.fmtTime(r.time).padStart(6), String(r.towers).padStart(4), String(r.goldLeft).padStart(8), String(r.earned).padStart(7),
     (PK.stageIncome(st) / PK.maxSpend(st)).toFixed(2).padStart(6), ' ' + r.lv,
     r.castles.length ? ' 성 ' + r.castles.map((c) => c.side + (c.how ? '(' + c.how + (c.at === null ? '' : ' ' + c.at + '초') + ')' : '')).join(' ') : '',
-    r.sunk + r.landed ? ' 배 ' + r.sunk + '/' + r.landed : '', r.turned ? ' 귀순 ' + r.turned : ''].join(' ');
+    r.sunk + r.landed ? ' 배 ' + r.sunk + '/' + r.landed : '', r.turned ? ' 귀순 ' + r.turned : '', r.yielded ? ' 내려놓음 ' + r.yielded : ''].join(' ');
   return { text, time: r.time, won: r.won };
 }
 function printTable(label, rows) {

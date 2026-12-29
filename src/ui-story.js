@@ -35,6 +35,7 @@
     sahwajin: [81, 63], aphae: [59, 80], cheonghae: [69, 87], deokjin: [64, 82],
     daeya: [80, 71], gongsan: [86, 65], // 대야성(시즌 1의 지도와 같은 자리) · 공산
     balhae: [78, 18], gaeun: [80, 60], gochang: [87, 60], yeseong: [64, 47], unju: [66, 60], ungjin: [70, 62], // 옛 발해 땅의 한가운데쯤 · 가은현(문경) · 고창(안동) · 예성강 어귀 · 운주(홍성) · 웅진(공주)
+    cheonan: [71, 58], illi: [83, 66], hwangsan: [72, 65], geumsan: [67, 71], // 천안 · 일선과 일리천(구미) · 황산(논산) · 금산사(김제)
   };
 
   function mapCanvas(cfg, w) {
@@ -63,6 +64,7 @@
       const p = (cfg.at && cfg.at[o]) || at; // 표시와 겹치는 쪽에서는 장면이 나라 이름 자리를 옮긴다
       text((cfg.names && cfg.names[o]) || NAME[o], p[0], p[1], 6.5, '#fff');
     }
+    for (const t of cfg.texts || []) text(t[0], t[1], t[2], 6.5, '#fff'); // 땅의 주인으로 치지 않는 이름(거란)
     for (const a of cfg.arrows || []) {
       // 넷째 값이 있으면 그 점 쪽으로 휜다(뱃길이 땅을 가로지르지 않게)
       const p = PLACE[a[0]], q = PLACE[a[1]], mx = a[3] ? a[3][0] : (p[0] + q[0]) / 2, my = a[3] ? a[3][1] : (p[1] + q[1]) / 2 - 5;
@@ -85,9 +87,11 @@
   }
 
   /* ── 인물 줄, 연표 ── */
+  // 견훤은 적장이었다가 무사가 된다. 'enemy:gyeonhwon' 처럼 적으면 적장이던 때의 모습을 세운다
   function whoRow(ids) {
-    return el('div', { class: 'sv-who n' + ids.length }, ids.map((id) => {
-      const H = PK.HEROES[id], E = PK.ENEMIES[id];
+    return el('div', { class: 'sv-who n' + ids.length }, ids.map((key) => {
+      const foe = key.indexOf('enemy:') === 0, id = foe ? key.slice(6) : key;
+      const H = foe ? null : PK.HEROES[id], E = PK.ENEMIES[id];
       return el('figure', null, R.icon(H ? 'hero' : 'enemy', id, 56), el('figcaption', null, el('b', { text: (H || E).name }), el('small', { text: H ? H.from : E.from || '' })));
     }));
   }
