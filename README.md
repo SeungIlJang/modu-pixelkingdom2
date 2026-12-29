@@ -70,7 +70,7 @@ src/
   audio.js, save.js, ui-*.js, main.js
 tools/             시뮬레이터, 그림 도구, 배포 도구
 app/               안드로이드 앱 껍데기(Capacitor) — app/BUILD.md
-design/            캐릭터 그림 요청 프롬프트와 결과물(지금은 옛 영웅 다섯의 그림만 있음)
+design/            캐릭터 그림 요청 프롬프트와 결과물(지금은 군사 셋과 옛 영웅 다섯의 그림이 있음)
 ```
 
 ## 저장과 주소

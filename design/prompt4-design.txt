@@ -1,0 +1,56 @@
+unitPx:{
+  gunsa:{
+    pal:{ o:'#141019', s:'#f0d9b0', c:'#c6a35a', b:'#4aa3ff' },
+    rows:[
+      "..oooo....",
+      ".obbbbo...",
+      "obbbbbbo..",
+      ".ossoso.oo",
+      ".ossssoobo",
+      ".ooooooobo",
+      ".occcccobo",
+      ".occcccobo",
+      ".occccoooo",
+      ".oooooooo.",
+      "..oco.oco.",
+      "..ooo.ooo."
+    ]
+  },
+  hojok:{
+    pal:{ o:'#141019', s:'#f0d9b0', c:'#f1ead8', b:'#4aa3ff', w:'#8a5f34', g:'#e0b23a' },
+    rows:[
+      "....o....o..",
+      "...oooo.owo.",
+      "..osssso.o..",
+      "..ossoso.o..",
+      "..osssso.o..",
+      ".ooooooooo..",
+      ".occccccooo.",
+      ".occcccowwwo",
+      ".obbbbbowgwo",
+      ".occcccowwwo",
+      ".oooooooooo.",
+      "..oco.oco...",
+      "..oco.oco...",
+      "..ooo.ooo..."
+    ]
+  },
+  reinf:{
+    pal:{ o:'#141019', s:'#f0d9b0', c:'#f1ead8', w:'#8a5f34' },
+    rows:[
+      "....oo......",
+      "...owwo.....",
+      "..owwwwo....",
+      ".owwwwwwo...",
+      "oooooooooo..",
+      "..ossoso..o.",
+      "..osssso.owo",
+      ".ooooooooowo",
+      ".occccccoowo",
+      ".occccccoowo",
+      ".ooooooooooo",
+      "..oco.oco...",
+      "..ooo.ooo..."
+    ]
+  }
+}
