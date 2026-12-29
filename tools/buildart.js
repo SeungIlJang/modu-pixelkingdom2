@@ -22,7 +22,7 @@ const PK = global.PK;
 const KNOWN = {
   enemyPx: Object.keys(PK.ENEMIES),
   towerPx: PK.TOWER_ORDER.concat(Object.keys(PK.SPECS)),
-  unitPx: ['gunsa', 'hojok', 'reinf'].concat(PK.HERO_ORDER),
+  unitPx: ['gunsa', 'hojok', 'reinf', 'rider', 'archer'].concat(PK.HERO_ORDER),
 };
 
 const DESIGN = path.join(ROOT, 'design');
