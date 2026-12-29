@@ -203,12 +203,12 @@
       if (out.xp) body.appendChild(xpBlock(res.heroId, out));
       const news = el('ul', { class: 'news' });
       if (out.newStars) news.appendChild(el('li', null, el('em', { text: '별 +' + out.newStars }), '지도의 「업그레이드」에서 쓸 수 있습니다. (남은 별 ' + Save.freeStars() + ')'));
-      for (const h of out.newHeroes) news.appendChild(el('li', null, el('em', { text: '새 무사' }), '「' + PK.HEROES[h].name + '」이(가) 함께합니다. 출전 준비 화면에서 고를 수 있습니다.'));
+      for (const h of out.newHeroes) news.appendChild(el('li', null, el('em', { text: '새 무사' }), PK.josa(PK.HEROES[h].name, '이/가') + ' 함께합니다. 출전 준비 화면에서 고를 수 있습니다.'));
       // 이 판을 끝으로 떠나는 무사. 쌓은 경험치는 물려받을 무사에게 간다(떠난 무사의 것도 그대로 남는다)
       for (const l of out.left) {
         const H = PK.HEROES[l.id];
-        if (!l.heir) news.appendChild(el('li', null, el('em', { text: '헤어짐' }), '「' + H.name + '」과(와)는 여기서 헤어집니다. ' + PK.stageLabel(H.until) + '을 다시 할 때 만날 수 있습니다.'));
-        else news.appendChild(el('li', null, el('em', { text: '떠남' }), '「' + H.name + '」이(가) 떠납니다. 쌓은 경험치 ' + l.xp + '은(는) 「' + PK.HEROES[l.heir].name + '」이(가) 물려받습니다.' +
+        if (!l.heir) news.appendChild(el('li', null, el('em', { text: '헤어짐' }), PK.josa(H.name, '과/와') + '는 여기서 헤어집니다. ' + PK.josa(PK.stageLabel(H.until), '을/를') + ' 다시 할 때 만날 수 있습니다.'));
+        else news.appendChild(el('li', null, el('em', { text: '떠남' }), PK.josa(H.name, '이/가') + ' 떠납니다. 쌓은 경험치 ' + PK.josa(l.xp, '은/는') + ' ' + PK.josa(PK.HEROES[l.heir].name, '이/가') + ' 물려받습니다.' +
           (l.after > l.before ? ' (' + PK.HEROES[l.heir].name + ' Lv' + l.before + ' → Lv' + l.after + ')' : '')));
       }
       const note = out.first && next ? PK.unlockNote(next.id) : null;

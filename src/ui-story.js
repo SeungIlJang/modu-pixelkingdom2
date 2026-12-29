@@ -29,7 +29,7 @@
   const LIGHT = { balhae: '#e2d8ff', silla: '#c8e4ff', hubaek: '#c9f5dd', taebong: '#ffd0c2', goryeo: '#ffe2b8', tang: '#d5dbe3', wa: '#d5dbe3' };
   const NAME = { balhae: '발해', silla: '신라', hubaek: '후백제', taebong: '태봉', goryeo: '고려' };
   // 나라 이름을 적는 자리. 한 나라가 여러 땅을 가졌으면 앞에 적힌 땅에 한 번만 적는다
-  const LABEL = [['n', [88, 17]], ['l', [85, 70]], ['b', [68, 75]], ['s', [77, 50]]];
+  const LABEL = [['n', [88, 17]], ['l', [86, 72]], ['b', [73, 68]], ['s', [77, 50]]];
   const PLACE = {
     cheonmun: [66, 12], songak: [66, 48], cheorwon: [75, 45], naju: [65, 79], wansan: [69, 68], seorabeol: [89, 72],
     sahwajin: [81, 63], aphae: [59, 80], cheonghae: [69, 87], deokjin: [64, 82],

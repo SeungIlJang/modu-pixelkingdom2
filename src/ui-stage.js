@@ -197,7 +197,7 @@
         R.burst(e.x, e.y, e.boat ? '#bfe3f5' : e.color, { n: e.boss ? 44 : e.boat ? 16 : 8, speed: e.boss ? 230 : 90, life: e.boss ? 1.1 : e.boat ? 0.7 : 0.45, size: e.boss ? 5 : 3 });
         if (e.bounty) R.float(e.x, e.y - e.r - 4, '+' + e.bounty, '#ffd23f', e.boss ? 18 : 11, 0.8);
         if (e.boat) { R.ring(e.x, e.y, 34, '#bfe3f5', 0.5, 3); R.float(e.x, e.y - e.r - 18, '가라앉았다!', '#cfe8ff', 12, 1); }
-        if (e.boss) { R.ring(e.x, e.y, 120, '#ffffff', 0.9, 6); R.ring(e.x, e.y, 70, e.color, 0.7, 8, true); R.shake(12); A.play('bossDeath'); banner(PK.ENEMIES[e.type].name + '을(를) 물리쳤다!', 'win', 2.4); }
+        if (e.boss) { R.ring(e.x, e.y, 120, '#ffffff', 0.9, 6); R.ring(e.x, e.y, 70, e.color, 0.7, 8, true); R.shake(12); A.play('bossDeath'); banner(PK.josa(PK.ENEMIES[e.type].name, '을/를') + ' 물리쳤다!', 'win', 2.4); }
         else A.play('death');
         break;
       case 'explode': R.ring(e.x, e.y, e.r, '#ff7043', 0.4, 3, true); R.burst(e.x, e.y, '#ff9a3c', { n: 12, speed: 130, life: 0.4 }); A.play('boom'); break;
@@ -369,7 +369,7 @@
       const f = h.dead ? 0 : h.hp / h.hpMax, w = Math.round(f * 100);
       if (cache.hhp !== w) { cache.hhp = w; dom.heroHp.style.width = w + '%'; dom.heroHp.className = f > 0.5 ? '' : f > 0.25 ? 'mid' : 'low'; }
       const env = !h.dead && h.envoy ? h.envoy : null;
-      setText('hst', dom.heroState, h.dead ? '다시 나오기까지 ' + Math.ceil(h.respT) + '초' : env ? '성으로 가는 중 · 남은 ' + Math.ceil(Math.max(0, g.castleNeed(env) - env.talk)) + '초' : Math.ceil(h.hp) + ' / ' + h.hpMax);
+      setText('hst', dom.heroState, h.dead ? '쉬는 중 · ' + Math.ceil(h.respT) + '초' : env ? '성에서 설득 · ' + Math.ceil(Math.max(0, g.castleNeed(env) - env.talk)) + '초' : Math.ceil(h.hp) + ' / ' + h.hpMax);
       if (cache.hdead !== h.dead) { cache.hdead = h.dead; dom.heroCard.classList.toggle('dead', h.dead); }
       const selH = !!(ui.sel && ui.sel.kind === 'hero');
       if (cache.hsel !== selH) { cache.hsel = selH; dom.heroCard.classList.toggle('sel', selH); }
@@ -478,8 +478,8 @@
     const h = game.hero, need = game.castleNeed(c), left = Math.ceil(Math.max(0, need - c.talk));
     if (!h) return '이 판에는 무사가 없습니다';
     const name = PK.HEROES[h.heroId].name;
-    if (h.envoy === c) return name + '이(가) 성으로 갔습니다. 남은 시간 ' + left + '초 (싸우는 동안에만 줄어듭니다)';
-    return name + '이(가) 성 앞에 ' + left + '초 서 있어야 합니다. 그동안 싸우지 못합니다';
+    if (h.envoy === c) return PK.josa(name, '이/가') + ' 성으로 갔습니다. 남은 시간 ' + left + '초 (싸우는 동안에만 줄어듭니다)';
+    return PK.josa(name, '이/가') + ' 성 앞에 ' + left + '초 서 있어야 합니다. 그동안 싸우지 못합니다';
   }
   function castleMenu(p, c) {
     const pips = c.side === 'neutral' ? ' · 버티는 힘 ' + '●'.repeat(Math.max(0, c.hold)) + '○'.repeat(Math.max(0, PK.CASTLE.hold - c.hold)) : '';
@@ -492,7 +492,7 @@
       p.appendChild(row);
       return;
     }
-    p.appendChild(el('div', { class: 'pp-note', text: c.side === 'enemy' ? '견훤에게 넘어간 성입니다. 웨이브마다 적이 나옵니다. 되찾을 수 있습니다.' : '고을의 성주가 지켜보고 있습니다. 견훤의 군사가 닿기 전에 한편으로 만드세요.' }));
+    p.appendChild(el('div', { class: 'pp-note opt', text: c.side === 'enemy' ? '견훤에게 넘어간 성입니다. 웨이브마다 적이 나옵니다. 되찾을 수 있습니다.' : '고을의 성주가 지켜보고 있습니다. 견훤의 군사가 닿기 전에 한편으로 만드세요.' }));
     const cost = game.castleCost(c);
     const gift = el('button', { class: 'pp-wide up', type: 'button', 'data-cost': cost },
       el('span', { class: 'pp-spec-txt' }, el('b', { text: '예물 보내기' }), el('small', { text: '바로 한편이 됩니다' })), costTag(cost));

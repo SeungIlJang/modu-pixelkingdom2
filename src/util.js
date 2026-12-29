@@ -23,6 +23,15 @@
     };
   };
 
+  // 받침에 맞는 조사를 붙인다: PK.josa('왕건', '이/가') → '왕건이', PK.josa(72, '은/는') → '72는'
+  PK.josa = function (word, pair) {
+    const w = String(word), ch = w.charCodeAt(w.length - 1), p = pair.split('/');
+    let closed = false;
+    if (ch >= 0xac00 && ch <= 0xd7a3) closed = (ch - 0xac00) % 28 !== 0;
+    else if (ch >= 48 && ch <= 57) closed = '013678'.indexOf(w[w.length - 1]) >= 0;
+    return w + (closed ? p[0] : p[1]);
+  };
+
   PK.fmtTime = function (sec) {
     sec = Math.max(0, Math.floor(sec));
     const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;

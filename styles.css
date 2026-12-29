@@ -106,6 +106,7 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .node.lock { opacity: .45; cursor: default; }
 /* 길목 판: 큰 싸움이 없던 해를 메우는 판. 점선 테와 작은 꼬리표로 가른다 */
 .node.gil .node-dot { border-style: dashed; }
+.node.gil .node-name { min-height: 1.25em; }
 .node-tag { font-size: 10.5px; font-weight: 800; color: var(--dim); border: 1px dashed var(--line2); border-radius: 7px; padding: 0 5px; line-height: 1.5; }
 .node:not(.lock):hover .node-dot { filter: brightness(1.25); }
 .node-name { font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.25; min-height: 2.5em; }
@@ -198,7 +199,7 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .hero-card.dead .hero-face { filter: grayscale(1); opacity: .6; }
 .hero-lv { position: absolute; right: -6px; bottom: -6px; padding: 1px 6px; border-radius: 7px; background: var(--c, #fff); color: #14100a; font-size: 11px; font-weight: 800; }
 .hero-info { display: flex; flex-direction: column; gap: 4px; width: 104px; font-size: 13px; }
-.hero-state { font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.hero-state { font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .skills, .spells { display: flex; gap: 6px; align-items: center; }
 .spells { padding-right: 10px; border-right: 1px solid var(--line); }
 .abtn { position: relative; width: 74px; height: 58px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; border-radius: 12px;
@@ -473,6 +474,7 @@ button.en-chip:hover { border-color: #fff; }
   .popup.dock.wide.tw > .pp-title { order: 2; flex: 0 0 100%; }
   .popup.dock.wide.tw > .pp-wide.spec { order: 3; flex: 1 1 0; min-width: 0; width: auto; align-self: stretch; }
   .popup.dock.wide.tw > .pp-wide.up, .popup.dock.wide.tw > .pp-note { order: 3; flex: 1 1 100%; }
+  .popup.dock.wide.tw > .pp-note.opt { display: none; } /* 아주 낮은 화면: 성 창의 설명 글은 빼고 단추 둘만 남긴다 */
   .title-sky, .title-crest { display: none; }
   .title-box { margin-bottom: 60px; padding: 8px; }
   .title-name { margin-top: 0; font-size: 38px; }
