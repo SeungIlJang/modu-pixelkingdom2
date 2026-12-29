@@ -33,6 +33,7 @@
   const PLACE = {
     cheonmun: [66, 12], songak: [66, 48], cheorwon: [75, 45], naju: [65, 79], wansan: [69, 68], seorabeol: [89, 72],
     sahwajin: [81, 63], aphae: [59, 80], cheonghae: [69, 87], deokjin: [64, 82],
+    daeya: [80, 71], gongsan: [86, 65], // 대야성(시즌 1의 지도와 같은 자리) · 공산
   };
 
   function mapCanvas(cfg, w) {
@@ -58,7 +59,8 @@
       const o = own[r];
       if (named[o] || !NAME[o]) continue;
       named[o] = true;
-      text((cfg.names && cfg.names[o]) || NAME[o], at[0], at[1], 6.5, '#fff');
+      const p = (cfg.at && cfg.at[o]) || at; // 표시와 겹치는 쪽에서는 장면이 나라 이름 자리를 옮긴다
+      text((cfg.names && cfg.names[o]) || NAME[o], p[0], p[1], 6.5, '#fff');
     }
     for (const a of cfg.arrows || []) {
       // 넷째 값이 있으면 그 점 쪽으로 휜다(뱃길이 땅을 가로지르지 않게)
@@ -73,9 +75,10 @@
       }
     }
     for (const m of cfg.marks || []) {
-      const p = PLACE[m[0]], left = m[2] === 'l';
+      const p = PLACE[m[0]], left = m[2] === 'l', v = m[2] === 'u' ? -1 : m[2] === 'd' ? 1 : 0; // 이름 자리: 왼쪽 l, 오른쪽 r, 위 u, 아래 d
       c.beginPath(); c.arc(p[0], p[1], 2, 0, 7); c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = 0.9; c.strokeStyle = '#0b1017'; c.stroke();
-      text(m[1], p[0] + (left ? -3.5 : 3.5), p[1] - 0.2, 5.2, '#ffe9a0', left ? 'right' : 'left');
+      if (v) text(m[1], p[0], p[1] + v * 5, 5.2, '#ffe9a0', 'center');
+      else text(m[1], p[0] + (left ? -3.5 : 3.5), p[1] - 0.2, 5.2, '#ffe9a0', left ? 'right' : 'left');
     }
     return cv;
   }

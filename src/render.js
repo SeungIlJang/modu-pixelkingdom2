@@ -102,9 +102,9 @@
   /* ── 적 ─────────────────────────────────────────────────── */
   // 특징(feat)이 몸통 밖으로 얼마나 튀어나오는지 — 체력 막대 위치와 아이콘 크기를 정할 때 쓴다(반지름의 배수)
   const FEAT_TOP = { hat: 1.35, rider: 1.45, pennon: 1.6, helm: 1.8, plume: 1.9, jar: 1.9, tower: 2.0, banner: 2.4, blade: 1.8, spear: 1.6, cap: 1.9, fur: 1.3, feather: 1.7,
-    hood: 1.25, crest: 1.75, ladder: 1.9, sail: 2.2, tornsail: 1.9, oar: 1.6, sword: 1.5, club: 1.3, band: 1.2 };
+    hood: 1.25, crest: 1.75, ladder: 1.9, sail: 2.2, tornsail: 1.9, oar: 1.6, sword: 1.5, club: 1.3, band: 1.2, crown: 1.65, greatsword: 2.3 };
   const FEAT_SIDE = { wings: 2.2, tail: 2.1, flame: 1.7, ram: 1.75, bow: 1.7, daggers: 1.55, spikes: 1.55, aura: 1.75, orbit: 1.7, smoke: 1.75, blade: 1.3, pennon: 1.5,
-    sail: 1.5, tornsail: 1.5, club: 1.4, oar: 1.35, ladder: 1.25, band: 1.5 };
+    sail: 1.5, tornsail: 1.5, club: 1.4, oar: 1.35, ladder: 1.25, band: 1.5, drum: 1.5, greatsword: 1.35, shield: 1.25 };
   function featExtent(t) {
     if (t.fig) return { top: 1.5, side: 1.45 }; // 무사의 모습(drawFigure)이 차지하는 범위
     let top = 1.2, side = 1.2;
@@ -291,6 +291,23 @@
       c.strokeStyle = WOOD; c.lineWidth = Math.max(2, r * 0.13); c.beginPath(); c.moveTo(bx, y + r * 0.9); c.lineTo(bx, y - r * 0.55); c.stroke();
       c.fillStyle = STEEL; c.beginPath(); c.moveTo(bx - face * r * 0.1, y - r * 0.5); c.lineTo(bx + face * r * 0.28, y - r * 0.55); c.lineTo(bx + face * r * 0.3, y - r * 1.45); c.lineTo(bx - face * r * 0.1, y - r * 1.78); c.closePath(); c.fill(); c.strokeStyle = '#6d7785'; c.lineWidth = 1; c.stroke();
     }
+    if (has('greatsword')) { // 사람 키만 한 칼: 몸보다 길고 넓은 날을 곧게 세워 든다
+      const bx = x + face * r * 1.02;
+      c.fillStyle = STEEL; c.beginPath(); c.moveTo(bx - r * 0.24, y + r * 0.35); c.lineTo(bx + r * 0.24, y + r * 0.35); c.lineTo(bx + r * 0.24, y - r * 1.75); c.lineTo(bx, y - r * 2.2); c.lineTo(bx - r * 0.24, y - r * 1.75); c.closePath(); c.fill();
+      c.strokeStyle = '#6d7785'; c.lineWidth = 1; c.stroke(); c.beginPath(); c.moveTo(bx, y + r * 0.3); c.lineTo(bx, y - r * 2.0); c.stroke();
+      c.strokeStyle = '#8a5f34'; c.lineWidth = Math.max(2, r * 0.18); c.beginPath(); c.moveTo(bx - r * 0.46, y + r * 0.4); c.lineTo(bx + r * 0.46, y + r * 0.4); c.moveTo(bx, y + r * 0.4); c.lineTo(bx, y + r * 0.95); c.stroke();
+    }
+    if (has('drum')) { // 북: 앞에 멘 둥근 북과 북채
+      const dx = x + face * r * 0.9, dy = y + r * 0.25, beat = icon ? 0 : Math.sin(time * 9 + ph) * 0.5;
+      c.fillStyle = '#a2542e'; c.beginPath(); c.arc(dx, dy, r * 0.62, 0, TAU); c.fill(); c.strokeStyle = '#4a2412'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#f1e2c0'; c.beginPath(); c.arc(dx, dy, r * 0.4, 0, TAU); c.fill();
+      c.strokeStyle = WOOD; c.lineWidth = Math.max(1.5, r * 0.14); c.lineCap = 'round'; c.beginPath(); c.moveTo(x + face * r * 0.1, y - r * 0.75); c.lineTo(dx - face * r * 0.05, dy - r * (0.5 + beat * 0.35)); c.stroke(); c.lineCap = 'butt';
+    }
+    if (has('crown')) { // 임금의 금관: 금테와 세 갈래 솟은 장식
+      c.fillStyle = '#e0b23a'; c.fillRect(x - r * 0.5, topY - r * 0.02, r, r * 0.26);
+      for (const s of [-1, 0, 1]) tri(c, x + s * r * 0.36 - r * 0.15, topY, x + s * r * 0.36 + r * 0.15, topY, x + s * r * 0.36, topY - r * (s ? 0.45 : 0.62));
+      c.fillStyle = '#d8402f'; c.beginPath(); c.arc(x, topY + r * 0.11, r * 0.08, 0, TAU); c.fill();
+    }
     if (has('daggers')) { c.strokeStyle = STEEL; c.lineWidth = 1.8; c.lineCap = 'round'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + face * r * 0.6, y + s * r * 0.25); c.lineTo(x + face * r * 1.5, y + s * r * 0.7); c.stroke(); } c.lineCap = 'butt'; }
     if (has('bow')) { // 큰 활
       const bx = x + face * r * 0.62, a = 1.05;
@@ -330,7 +347,14 @@
     if (icon) return;
     // 상태 표시
     if (e.slowT > 0) { c.strokeStyle = 'rgba(120,210,255,.9)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 5, 0, TAU); c.stroke(); }
-    if (e.dotT > 0) { c.fillStyle = '#7ee06a'; for (let i = 0; i < 3; i++) { const a = time * 4 + i * 2.1; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.8, y - r - 3 - ((time * 12 + i * 5) % 8), 1.8, 0, TAU); c.fill(); } }
+    // 탑을 늦추는 적장(견훤): 그 힘이 닿는 둘레를 옅게 보여 준다
+    if (t.frostAura) { c.setLineDash([5, 7]); c.strokeStyle = 'rgba(140,215,255,.38)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, t.frostAura.radius, 0, TAU); c.stroke(); c.setLineDash([]); }
+    // 쓰러뜨릴 수 없는 적장(버티는 판): 금빛 점선 테가 돈다
+    if (e.invuln) { c.save(); c.translate(x, y); c.rotate(time * 0.8); c.setLineDash([7, 6]); c.strokeStyle = 'rgba(255,214,120,.95)'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, r + 10, 0, TAU); c.stroke(); c.restore(); }
+    if (e.dotT > 0 && e.dotKind === 'burn') { for (const q of [-0.6, 0, 0.6]) flame(c, x + q * r, y - r * 0.55 + Math.abs(q) * r * 0.3, Math.max(3, r * 0.32), time, ph + q * 5); }
+    else if (e.dotT > 0) { c.fillStyle = '#7ee06a'; for (let i = 0; i < 3; i++) { const a = time * 4 + i * 2.1; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.8, y - r - 3 - ((time * 12 + i * 5) % 8), 1.8, 0, TAU); c.fill(); } }
+    // 힘이 빠졌다(연등): 분홍빛 아래 화살표
+    if (e.weakT > 0) { c.strokeStyle = '#ff9fc0'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + r + 5, y - r - 3); c.lineTo(x + r + 5, y - r + 6); c.moveTo(x + r + 1.5, y - r + 2.5); c.lineTo(x + r + 5, y - r + 6); c.lineTo(x + r + 8.5, y - r + 2.5); c.stroke(); }
     if (e.vulnT > 0) { c.strokeStyle = '#c084fc'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 5, y - r - 6); c.lineTo(x, y - r - 1); c.lineTo(x + 5, y - r - 6); c.stroke(); }
     if (stunned) { c.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = time * 5 + (i * TAU) / 3; starPath(c, x + Math.cos(a) * r * 0.9, y - r - 7 + Math.sin(a) * 2, 3.4, 1.5, 4, 0); c.fill(); } }
     if (e.enraged) { c.strokeStyle = 'rgba(255,70,50,' + (0.5 + Math.sin(time * 10) * 0.3) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r + 7, 0, TAU); c.stroke(); }
@@ -350,7 +374,63 @@
     const ty = y - 11, g = 1 + (Math.min(lv, 3) - 1) * 0.08;
     const pointer = (fn) => { c.save(); c.translate(x, ty); c.rotate(aim); c.translate(-rec, 0); fn(); c.restore(); };
 
-    if (type === 'arrow') { // 궁수탑: 네모 망루와 화살촉
+    if (type === 'ballista') { // 큰 쇠뇌: 넓은 받침 위에 가로로 누운 큰 활과 굵은 화살
+      c.fillStyle = col; rrect(c, x - 12, ty - 9, 24, 19, 4); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
+      pointer(() => {
+        c.strokeStyle = WOODD; c.lineWidth = 3; c.beginPath(); c.arc(-2, 0, 13, -1.2, 1.2); c.stroke();
+        c.strokeStyle = '#f1ead8'; c.lineWidth = 1; c.beginPath(); c.moveTo(-2 + Math.cos(1.2) * 13, -Math.sin(1.2) * 13); c.lineTo(-6, 0); c.lineTo(-2 + Math.cos(1.2) * 13, Math.sin(1.2) * 13); c.stroke();
+        c.strokeStyle = WOOD; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-9, 0); c.lineTo(15, 0); c.stroke();
+        c.fillStyle = '#f4f7fb'; tri(c, 21, 0, 13, -4.5, 13, 4.5);
+      });
+    } else if (type === 'firearrow') { // 불화살: 망루 위의 화로와 불붙은 화살촉
+      c.fillStyle = col; rrect(c, x - 11, ty - 11, 22, 22, 4); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#3a2a22'; c.beginPath(); c.arc(x, ty + 2, 6, 0, Math.PI); c.fill();
+      flame(c, x, ty + 2, 6, time, x);
+      pointer(() => { c.fillStyle = '#f4f7fb'; tri(c, 15, 0, 3, -5, 3, 5); flame(c, 16, 3, 4, time, x + 2); });
+    } else if (type === 'bell') { // 큰 종: 나무 틀에 매단 종(울릴 때 흔들린다)
+      c.strokeStyle = WOODD; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 13, ty + 9); c.lineTo(x - 13, ty - 16); c.lineTo(x + 13, ty - 16); c.lineTo(x + 13, ty + 9); c.stroke();
+      c.save(); c.translate(x, ty - 15); c.rotate(icon ? 0 : Math.sin(time * 22) * (t.fireT > 0 ? 0.22 : 0));
+      c.fillStyle = col; c.beginPath(); c.moveTo(-5, 3); c.quadraticCurveTo(-7, 12, -10, 19); c.lineTo(10, 19); c.quadraticCurveTo(7, 12, 5, 3); c.closePath(); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = dark; c.fillRect(-9, 15, 18, 2.5); c.beginPath(); c.arc(0, 21, 2.6, 0, TAU); c.fill();
+      c.restore();
+    } else if (type === 'lantern') { // 연등: 장대 끝의 꽃잎 등불
+      c.fillStyle = '#566170'; c.beginPath(); c.arc(x, ty + 4, 9, 0, TAU); c.fill();
+      c.strokeStyle = WOODD; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, ty + 6); c.lineTo(x, ty - 8); c.stroke();
+      const glow = icon ? 0.3 : 0.25 + Math.sin(time * 3 + x) * 0.1;
+      c.fillStyle = 'rgba(255,220,170,' + glow + ')'; c.beginPath(); c.arc(x, ty - 12, 15, 0, TAU); c.fill();
+      c.fillStyle = col; for (let i = 0; i < 6; i++) { const a = (TAU * i) / 6 + Math.PI / 6; c.beginPath(); c.ellipse(x + Math.cos(a) * 6, ty - 12 + Math.sin(a) * 6, 5, 3.2, a, 0, TAU); c.fill(); }
+      c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(x, ty - 12, 4.5, 0, TAU); c.fill(); c.strokeStyle = dark; c.lineWidth = 1; c.stroke();
+    } else if (type === 'oil') { // 기름 항아리: 투석기 팔 끝에 불붙은 항아리
+      c.fillStyle = col; poly(c, x, ty, 13, 6, 0); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
+      pointer(() => {
+        c.strokeStyle = WOODD; c.lineWidth = 4; c.beginPath(); c.moveTo(-9, 0); c.lineTo(14, 0); c.stroke();
+        c.fillStyle = WOODD; c.fillRect(-13, -4, 6, 8);
+        c.fillStyle = '#5a3a22'; c.beginPath(); c.arc(17, 0, 5.5, 0, TAU); c.fill(); c.strokeStyle = '#2f1e12'; c.lineWidth = 1; c.stroke();
+      });
+      flame(c, x + Math.cos(aim) * (17 - rec), ty + Math.sin(aim) * (17 - rec) - 4, 4.5, time, x);
+    } else if (type === 'volley') { // 연달아 던지기: 팔이 둘인 투석기와 작은 돌 여럿
+      c.fillStyle = col; poly(c, x, ty, 13, 6, 0); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
+      pointer(() => {
+        c.strokeStyle = WOODD; c.lineWidth = 3;
+        for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-8, s * 4.5); c.lineTo(13, s * 4.5); c.stroke(); c.fillStyle = STONE; c.beginPath(); c.arc(15, s * 4.5, 3, 0, TAU); c.fill(); }
+        c.fillStyle = WOODD; c.fillRect(-12, -7, 5, 14);
+      });
+      c.fillStyle = STONE; for (const q of [-5, 0, 5]) { c.beginPath(); c.arc(x + q, ty + 9, 2.2, 0, TAU); c.fill(); }
+    } else if (type === 'cavalry') { // 기병대: 마구간과 말 머리가 그려진 깃발
+      c.fillStyle = col; rrect(c, x - 13, ty - 5, 26, 15, 2); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = dark; tri(c, x - 16, ty - 4, x + 16, ty - 4, x, ty - 15);
+      c.fillStyle = '#2a2f37'; c.fillRect(x - 9, ty + 1, 7, 9); c.fillRect(x + 2, ty + 1, 7, 9);
+      const w = icon ? 0 : Math.sin(time * 4 + x) * 2;
+      c.strokeStyle = '#3a2e17'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, ty - 15); c.lineTo(x, ty - 28); c.stroke();
+      c.fillStyle = '#f1ead8'; c.beginPath(); c.moveTo(x, ty - 28); c.lineTo(x + 12 + w, ty - 28); c.lineTo(x + 12 + w, ty - 19); c.lineTo(x, ty - 19); c.closePath(); c.fill();
+      c.fillStyle = '#6b4a2a'; c.beginPath(); c.moveTo(x + 3, ty - 20); c.lineTo(x + 4, ty - 26); c.lineTo(x + 7, ty - 27); c.lineTo(x + 10 + w * 0.5, ty - 23); c.lineTo(x + 8, ty - 22.5); c.lineTo(x + 7, ty - 20); c.closePath(); c.fill();
+    } else if (type === 'archers') { // 활 든 군사: 막사 앞에 세워 둔 활과 과녁
+      c.fillStyle = col; rrect(c, x - 11, ty - 5, 22, 15, 2); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = dark; tri(c, x - 14, ty - 4, x + 14, ty - 4, x, ty - 17);
+      c.fillStyle = '#f1ead8'; c.beginPath(); c.arc(x, ty + 3, 5.5, 0, TAU); c.fill(); c.fillStyle = '#d8402f'; c.beginPath(); c.arc(x, ty + 3, 2.2, 0, TAU); c.fill();
+      c.strokeStyle = '#8a5a2a'; c.lineWidth = 2.5; c.beginPath(); c.arc(x + 9, ty - 16, 9, Math.PI * 0.55, Math.PI * 1.45); c.stroke();
+      c.strokeStyle = '#f1ead8'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 9 + Math.cos(Math.PI * 0.55) * 9, ty - 16 + Math.sin(Math.PI * 0.55) * 9); c.lineTo(x + 9 + Math.cos(Math.PI * 1.45) * 9, ty - 16 + Math.sin(Math.PI * 1.45) * 9); c.stroke();
+    } else if (type === 'arrow') { // 궁수탑: 네모 망루와 화살촉
       c.fillStyle = col; rrect(c, x - 10 * g, ty - 10 * g, 20 * g, 20 * g, 4); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.5; c.stroke();
       pointer(() => { c.fillStyle = '#f4f7fb'; tri(c, 12 * g, 0, -5, -6 * g, -5, 6 * g); });
     } else if (type === 'mage') { // 법사탑: 법륜과 그 둘레를 도는 염주
@@ -470,6 +550,10 @@
       c.lineWidth = 1.8 * k; for (const q of [0.4, 0.68, 0.96]) for (const sd of [-1, 1]) seg(0, -r * 1.35 * q + r * 0.12, sd * r * 0.34, -r * 1.35 * q - r * 0.16);
       c.strokeStyle = '#8a6d1a'; seg(-3 * k, 3 * k, 3 * k, 3 * k);
     }
+    else if (hand === 'axe') { // 큰 도끼: 긴 자루와 넓은 반달 날
+      c.rotate(face * (0.3 + sw * 1.2)); c.strokeStyle = WOOD; c.lineWidth = 2.6 * k; seg(0, r * 0.7, 0, -r * 1.25);
+      c.fillStyle = STEEL; c.beginPath(); c.moveTo(0, -r * 1.3); c.quadraticCurveTo(face * r * 0.95, -r * 1.25, face * r * 0.8, -r * 0.55); c.lineTo(0, -r * 0.75); c.closePath(); c.fill(); c.strokeStyle = '#161b22'; c.lineWidth = 1 * k; c.stroke();
+    }
     else if (hand === 'spear') { c.rotate(face * (0.12 + sw * 0.9)); c.strokeStyle = WOOD; c.lineWidth = 2 * k; seg(0, r * 0.9, 0, -r * 1.3); c.fillStyle = STEEL; tri(c, -r * 0.17, -r * 1.25, r * 0.17, -r * 1.25, 0, -r * 1.68); }
     else if (hand === 'bow' || hand === 'bigbow') {
       const big = hand === 'bigbow', br = r * (big ? 1.12 : 0.95), a0 = 1.1;
@@ -520,11 +604,17 @@
       c.fillStyle = '#fff'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText('Lv' + u.level, u.x, top - 17);
       return;
     }
-    // 군사는 색이 아니라 차림으로 가른다: 병영의 군사(둥근 투구 · 칼) / 호족의 성에서 나온 군사(상투 · 창 · 둥근 방패) / 증원군(점선 테)
+    // 군사는 색이 아니라 차림으로 가른다: 병영의 군사(둥근 투구 · 칼) / 호족의 성에서 나온 군사(상투 · 창 · 둥근 방패) / 증원군(점선 테) /
+    //   기병대의 말 탄 군사(말 · 긴 창) / 활 든 군사(삿갓 · 활)
     if (spr) drawSprite(c, spr, x, y + r * 0.9, face);
     else {
       const col = u.color, dark = shade(col, -60);
       const sw = u.swingT > 0 ? u.swingT / 0.2 : 0;
+      if (troop === 'rider') { // 말: 몸 아래로 길게 뻗은 갈색 몸통과 머리
+        c.fillStyle = '#7a5636'; c.beginPath(); c.ellipse(x, y + r * 0.75, r * 1.25, r * 0.55, 0, 0, TAU); c.fill(); c.strokeStyle = '#3d2a17'; c.lineWidth = 1; c.stroke();
+        c.beginPath(); c.moveTo(x + face * r * 0.85, y + r * 0.6); c.lineTo(x + face * r * 1.5, y - r * 0.15); c.lineTo(x + face * r * 1.95, y + r * 0.15); c.lineTo(x + face * r * 1.35, y + r * 0.9); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = '#3d2a17'; c.lineWidth = 2; for (const q of [-0.8, -0.25, 0.3, 0.85]) { c.beginPath(); c.moveTo(x + q * r, y + r * 1.15); c.lineTo(x + q * r, y + r * 1.6); c.stroke(); }
+      }
       c.fillStyle = col; rrect(c, x - r * 0.75, y - r * 0.3, r * 1.5, r * 1.35, 3); c.fill(); c.strokeStyle = dark; c.lineWidth = 1.2;
       if (u.kind === 'reinf') c.setLineDash([3, 2]);
       c.stroke(); c.setLineDash([]);
@@ -534,6 +624,15 @@
         c.save(); c.translate(x + face * r * 0.85, y + 1); c.rotate(face * (0.1 + sw * 0.6)); c.strokeStyle = '#8a5f34'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, r * 0.9); c.lineTo(0, -r * 1.5); c.stroke();
         c.fillStyle = '#eef3f8'; tri(c, -r * 0.18, -r * 1.45, r * 0.18, -r * 1.45, 0, -r * 1.9); c.restore();
         c.fillStyle = '#8a6a3a'; c.beginPath(); c.arc(x - face * r * 0.4, y + r * 0.35, r * 0.48, 0, TAU); c.fill(); c.strokeStyle = '#eef3f8'; c.lineWidth = 1; c.stroke();
+      } else if (troop === 'rider') { // 말 탄 군사: 깃 꽂은 투구와 긴 창
+        c.fillStyle = dark; c.beginPath(); c.arc(x, y - r * 0.62, r * 0.58, Math.PI, 0); c.fill(); c.fillStyle = '#e05a4a'; tri(c, x - r * 0.12, y - r * 1.15, x + r * 0.12, y - r * 1.15, x - face * r * 0.35, y - r * 1.65);
+        c.save(); c.translate(x + face * r * 0.8, y); c.rotate(face * (0.75 + sw * 0.5)); c.strokeStyle = '#8a5f34'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, r * 1.0); c.lineTo(0, -r * 1.7); c.stroke();
+        c.fillStyle = '#eef3f8'; tri(c, -r * 0.18, -r * 1.65, r * 0.18, -r * 1.65, 0, -r * 2.1); c.restore();
+      } else if (troop === 'archer') { // 활 든 군사: 삿갓과 활
+        c.fillStyle = '#d9c9a0'; tri(c, x - r * 0.8, y - r * 0.78, x + r * 0.8, y - r * 0.78, x, y - r * 1.4);
+        const bx = x + face * r * 0.7, a0 = 1.05;
+        c.strokeStyle = '#8a5a2a'; c.lineWidth = 2; c.beginPath(); c.arc(bx, y + r * 0.2, r * 0.85, face > 0 ? -a0 : Math.PI - a0, face > 0 ? a0 : Math.PI + a0); c.stroke();
+        c.strokeStyle = '#f1ead8'; c.lineWidth = 1; c.beginPath(); c.moveTo(bx + face * Math.cos(a0) * r * 0.85, y + r * 0.2 - Math.sin(a0) * r * 0.85); c.lineTo(bx + face * (Math.cos(a0) * r * 0.85 - sw * r * 0.3), y + r * 0.2); c.lineTo(bx + face * Math.cos(a0) * r * 0.85, y + r * 0.2 + Math.sin(a0) * r * 0.85); c.stroke();
       } else {
         c.fillStyle = dark; c.beginPath(); c.arc(x, y - r * 0.62, r * 0.58, Math.PI, 0); c.fill();
         c.save(); c.translate(x + face * r * 0.85, y + 1); c.rotate(face * (-0.5 + sw * 1.6)); c.strokeStyle = '#eef3f8'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 2); c.lineTo(0, -r * 1.05); c.stroke(); c.restore();
@@ -650,6 +749,10 @@
       c.fillStyle = '#4a3626'; c.fillRect(x - 1.5 * s, y + 2 * s, 3 * s, 8 * s);
       c.fillStyle = th.deco[0]; tri(c, x - 10 * s, y + 6 * s, x + 10 * s, y + 6 * s, x, y - 8 * s);
       c.fillStyle = th.deco[1]; tri(c, x - 7 * s, y - 2 * s, x + 7 * s, y - 2 * s, x, y - 15 * s);
+    } else if (th.special === 'pine') { // 가을 산길의 굽은 소나무: 붉은 줄기와 납작한 솔잎 뭉치
+      shadow(c, x, y + 10 * s, 10 * s);
+      c.strokeStyle = '#8a4a2e'; c.lineWidth = 3 * s; c.beginPath(); c.moveTo(x - 2 * s, y + 10 * s); c.quadraticCurveTo(x + 5 * s, y, x - 1 * s, y - 9 * s); c.stroke();
+      c.fillStyle = '#2f4a34'; for (const q of [[-7, -9, 9], [5, -13, 8], [-1, -17, 7]]) { c.beginPath(); c.ellipse(x + q[0] * s, y + q[1] * s, q[2] * s, q[2] * 0.5 * s, 0, 0, TAU); c.fill(); }
     } else if (th.special === 'boat') { // 뭍에 올려 둔 작은 배
       shadow(c, x, y + 7 * s, 14 * s);
       c.fillStyle = '#6b4a2a'; c.beginPath(); c.moveTo(x - 13 * s, y - 2 * s); c.lineTo(x + 14 * s, y - 3 * s); c.lineTo(x + 9 * s, y + 6 * s); c.lineTo(x - 9 * s, y + 6 * s); c.closePath(); c.fill();
@@ -942,12 +1045,20 @@
       const boss = bosses[i], w = 420, x = (PK.W - w) / 2, y = 14 + i * 32;
       c.fillStyle = 'rgba(0,0,0,.6)'; rrect(c, x - 4, y - 4, w + 8, 26, 8); c.fill();
       c.fillStyle = '#3a2030'; rrect(c, x, y + 10, w, 8, 4); c.fill();
+      if (boss.invuln) {
+        // 쓰러뜨릴 수 없는 적장(버티는 판): 체력 대신 버틸 시간이 줄어든다
+        const left = g.holdT != null ? g.holdT : g.holdMax;
+        c.fillStyle = '#ffd23f'; rrect(c, x, y + 10, Math.max(8, w * (left / (g.holdMax || 1))), 8, 4); c.fill();
+        c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText(boss.t.name + ' · 쓰러뜨릴 수 없다 · 남은 ' + Math.ceil(left) + '초', PK.W / 2, y + 6);
+        continue;
+      }
       c.fillStyle = boss.enraged ? '#ff4a3a' : '#d94a6a'; rrect(c, x, y + 10, Math.max(8, w * (boss.hp / boss.hpMax)), 8, 4); c.fill();
       c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText(boss.t.name + '  ' + Math.ceil(boss.hp) + ' / ' + boss.hpMax, PK.W / 2, y + 6);
     }
   };
 
   /* ── 아이콘(도감·메뉴에서 쓰는 작은 캔버스) ─────────────── */
+  const TROOPS = ['gunsa', 'hojok', 'rider', 'archer']; // 군사의 차림(그림 이름이기도 하다)
   R.icon = function (kind, id, size) {
     size = size || 40;
     const el = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1);
@@ -962,7 +1073,7 @@
       return el;
     }
     const es = kind === 'enemy' ? enemySprite(PK.ENEMIES[id]) : null;
-    const spr = kind === 'enemy' ? es && es.sp : sprite(kind === 'tower' ? 'towerPx' : 'unitPx', kind === 'soldier' ? (id === 'hojok' ? 'hojok' : 'gunsa') : id);
+    const spr = kind === 'enemy' ? es && es.sp : sprite(kind === 'tower' ? 'towerPx' : 'unitPx', kind === 'soldier' ? (TROOPS.indexOf(id) >= 0 ? id : 'gunsa') : id);
     if (spr) { // 그림이 있으면 칸에 맞춰 넣는다
       const f = Math.min((size * 0.92) / spr.w, (size * 0.92) / spr.h, 3);
       c.imageSmoothingEnabled = false; c.drawImage(spr.cv, (size - spr.w * f) / 2, (size - spr.h * f) / 2, spr.w * f, spr.h * f);
@@ -985,7 +1096,8 @@
     } else if (kind === 'soldier') {
       const s = size / 30;
       c.translate(size / 2, size / 2 + 3); c.scale(s, s);
-      const troop = id === 'hojok' ? 'hojok' : 'gunsa';
+      const troop = TROOPS.indexOf(id) >= 0 ? id : 'gunsa';
+      if (troop === 'rider') c.translate(-2 * s, -3 * s);
       drawUnit(c, { kind: 'soldier', troop, x: 0, y: 0, r: 8, color: PK.TOWERS.barracks.color, face: 1, lvl: 1, hp: 1, hpMax: 1, swingT: 0 }, 0, true);
     }
     return el;

@@ -3,6 +3,7 @@
  *   시드가 판마다 고정이라 언제 만들어도 같은 결과가 나온다.
  *   배(boat)는 물길이 있는 길로, 걸어오는 적은 물길이 없는 길로 보낸다. 적장은 첫 번째 뭍길로 온다.
  *   호족의 성이 있는 판은 정해진 웨이브(castle.raids)에 「성을 치는 군사」 한 무리가 덧붙는다(예산 밖).
+ *   버티는 판(stage.holdout)의 마지막 웨이브(H)는 총공격만큼의 적이 버티는 시간의 앞쪽 절반 남짓에 걸쳐 끊이지 않고 온다.
  */
 (function () {
   const PK = (window.PK = window.PK || {});
@@ -62,7 +63,7 @@
 
     for (let w = 1; w <= W.n; w++) {
       let th = themes[w - 1] || 'm';
-      if (w === W.n) th = stage.boss ? 'B' : 'F';
+      if (w === W.n) th = stage.holdout ? 'H' : stage.boss ? 'B' : 'F';
       let budget = W.b0 * Math.pow(W.g, w - 1) * (W.scale || 1);
       const avail = W.pool.filter((p) => p[1] <= w);
       const intro = W.pool.filter((p) => p[1] === w && w > 1);
@@ -91,7 +92,7 @@
         const ts = sorted.slice(0, Math.min(2, sorted.length));
         parts = ts.map((t) => [t[0], 1 / ts.length]);
         gapMul = 0.6;
-      } else if (th === 'F') {
+      } else if (th === 'F' || th === 'H') {
         budget *= 1.35;
         parts = byWeight(wpick(avail, Math.min(4, avail.length)));
       } else if (th === 'B') {
@@ -116,7 +117,8 @@
         let count = Math.max(1, Math.round((budget * p[1]) / thr(p[0])));
         if (count > 44) count = 44;
         let gap = t.gap * gapMul;
-        if (count * gap > 15) gap = Math.max(0.18, 15 / count);
+        if (th === 'H') gap = (stage.holdout.secs * 0.55) / count;
+        else if (count * gap > 15) gap = Math.max(0.18, 15 / count);
         if (nP > 1) {
           const split = w > 2 && count >= nP * 2 && rnd() < 0.45;
           if (split) {
@@ -129,7 +131,7 @@
         }
         delay += 1.5 + rnd() * 3;
       });
-      if (th === 'B') PK.stageBosses(stage).forEach((b, i) => groups.push({ type: b, count: 1, gap: 1, delay: 5 + i * 7, path: (dry.length ? dry : all)[0] }));
+      if (th === 'B' || th === 'H') PK.stageBosses(stage).forEach((b, i) => groups.push({ type: b, count: 1, gap: 1, delay: 5 + i * 7, path: (dry.length ? dry : all)[0] }));
       (stage.castles || []).forEach((c, ci) => {
         if (c.raids && c.raids.indexOf(w) >= 0) groups.push({ type: 'sieger', count: PK.CASTLE.raid, gap: 1.1, delay: 3, path: c.path, raid: ci });
       });

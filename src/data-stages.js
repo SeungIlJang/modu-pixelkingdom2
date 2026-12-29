@@ -1,5 +1,5 @@
 /*
- * data-stages.js — 싸움터. 지금은 첫 판(천문령)과 1장(1~6번)까지 있다.
+ * data-stages.js — 싸움터. 지금은 첫 판(천문령), 1장(1~6번), 2장(7~12번)까지 있다.
  *   번호    : 안에서는 첫 판이 id 1, 기획의 n번이 id n+1 이다. 화면에는 PK.stageLabel 로 「첫 판」「1번」… 을 쓴다.
  *   paths   : 꺾은선 길(여러 개면 들어오는 곳이 여럿)
  *   water   : { 길 번호: 꼭짓점 번호 } — 그 길은 처음부터 그 꼭짓점까지가 물길이다. 꼭짓점이 나루(배가 닿는 곳)다.
@@ -12,8 +12,10 @@
  *   fixed   : 꼭 있어야 하는 건설지의 자리(물가처럼 자동으로는 잘 놓이지 않는 곳). spots 개수 안에 든다.
  *   waves   : 웨이브 재료 (n=웨이브 수, b0=첫 웨이브 위협 예산, g=웨이브마다 늘어나는 비율,
  *             pool=[적, 처음 나오는 웨이브, 가중치], themes=웨이브별 성격, scale=전체 보정)
- *   themes  : m 섞임 / r 빠른 적 / t 튼튼한 적 / s 떼 / F 총공격 / B 적장
+ *   themes  : m 섞임 / r 빠른 적 / t 튼튼한 적 / s 떼 / F 총공격 / B 적장 / H 버티는 판의 마지막(waves.js 가 스스로 고른다)
  *   boss    : 마지막 웨이브에 나오는 적장
+ *   holdout : 버티는 판 { secs } — 적장(boss)은 막을 수도 쓰러뜨릴 수도 없다. 적장이 나타난 뒤 secs 초를 버티면 이긴다(12번 공산).
+ *             적장이 그 시간 안에 길 끝에 닿지 못하도록 길을 길게, 적장을 느리게 둔다(tools/sim.js --check 가 본다).
  *   싸움터와 해, 사람은 SEASON2-PLAN.md 와 SEASON2-NOTES.md 「역사 대조」에 있는 것만 쓴다. 이야기 글은 data-story.js.
  */
 (function () {
@@ -30,6 +32,8 @@
       water: '#2a6c92', waterEdge: '#1d4c69', waterLight: 'rgba(170,220,240,.55)' },
     // 궁궐 — 황토 마당과 붉은 기둥
     court: { bg: ['#3b2f27', '#2e241e'], blob: ['#463830', '#3a2c25'], road: '#a8936c', edge: '#6e5d42', inner: 'rgba(196,176,134,.45)', speck: ['rgba(120,100,70,.7)', 'rgba(214,196,150,.5)'], deco: ['#7b3a2d', '#93463a', '#c9a24a'], rock: '#6a5a50', special: 'pillar' },
+    // 가을 산길 — 붉은 흙과 소나무 (2장: 조물성 · 연산진 · 대야성 · 공산)
+    hill: { bg: ['#3a2e2a', '#2c2320'], blob: ['#46372f', '#3a2d27'], road: '#9c7a58', edge: '#644b36', inner: 'rgba(184,150,112,.45)', speck: ['rgba(112,86,60,.7)', 'rgba(206,176,138,.5)'], deco: ['#5a4a2c', '#7a5a2e', '#a8702e'], rock: '#6f6a66', special: 'pine' },
   });
 
   PK.WORLDS = [
@@ -37,6 +41,8 @@
       intro: '698년. 고구려가 무너진 지 서른 해가 지났다. 대조영이 사람들을 이끌고 동쪽으로 간다. 당나라 군대가 그 뒤를 쫓는다.' },
     { id: 2, name: '1장 · 궁예', short: '송악', foe: '후백제군', theme: 'field', scene: 'start',
       intro: '이백 해가 흘렀다. 신라가 기울자 견훤과 궁예가 저마다 나라를 세웠다. 송악의 왕건은 궁예의 장수가 되어 바다로 나간다.' },
+    { id: 3, name: '2장 · 공산', short: '공산', foe: '견훤의 군대', theme: 'hill', scene: 'ch2start',
+      intro: '고려가 서자 견훤이 군사를 몰아 온다. 성을 무너뜨리고, 신라의 도읍 서라벌까지 덮친다. 왕건과 견훤의 긴 싸움이 시작된다.' },
   ];
 
   const S = (PK.STAGES = []);
@@ -88,6 +94,42 @@
     paths: [[[-30, 300], [200, 300], [200, 110], [480, 110], [480, 300], [760, 300], [760, 480], [990, 480]], [[480, 630], [480, 300], [760, 300], [760, 480], [990, 480]]],
     spots: 9, gold: 400, hpMul: 1.25, goldMul: 1.0,
     waves: { n: 10, b0: 40, g: 1.15, interval: 15, pool: [['rebel', 1, 3], ['rrider', 2, 2]], themes: 'm m r m s m r m s B' } });
+
+  /* ───────────── 2장 공산 ───────────── */
+  add({ world: 3, name: '진례', theme: 'field',
+    brief: '920년, 진례. 견훤이 대야성을 무너뜨리고 여기까지 밀려왔다. 방패병은 화살을 거의 막는다. 길 옆의 성을 견훤보다 먼저 한편으로 만들어라.',
+    paths: [[[-30, 470], [220, 470], [220, 200], [480, 200], [480, 440], [740, 440], [740, 160], [990, 160]]],
+    castles: [{ x: 350, y: 118, path: 0, raids: [4, 8], foe: 'hfoot', spots: [[290, 262], [410, 262]] }],
+    spots: 9, gold: 420, hpMul: 1.3, goldMul: 1.0,
+    waves: { n: 11, b0: 44, g: 1.155, interval: 15, pool: [['hfoot', 1, 3], ['hscout', 1, 2], ['harmored', 1, 2], ['hpavise', 3, 2]], themes: 'm r m s m t m r s m F' } });
+  add({ world: 3, name: '조물성', boss: 'yanggeom',
+    brief: '924년, 조물성. 견훤이 아들들을 보내 성을 친다. 적장 양검은 걸어오면서 보졸을 불러 모은다. 북 치는 군사는 다친 적을 낫게 하니 먼저 잡아라.',
+    paths: [[[150, -30], [150, 220], [420, 220], [420, 420], [700, 420], [700, 200], [990, 200]], [[-30, 500], [250, 500], [250, 420], [420, 420], [700, 420], [700, 200], [990, 200]]],
+    spots: 10, gold: 440, hpMul: 1.35, goldMul: 1.0,
+    waves: { n: 12, b0: 48, g: 1.15, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hpavise', 1, 2], ['hscout', 2, 2], ['drummer', 3, 1]], themes: 'm m r m s t m r s m t B' } });
+  add({ world: 3, name: '연산진', boss: 'gilhwan',
+    brief: '925년, 연산진. 유금필이 후백제의 연산진을 친다. 장군 길환이 갑사를 이끌고 맞선다. 견훤의 갑사는 갑옷을 두르고도 빠르다.',
+    paths: [[[-30, 120], [200, 120], [200, 400], [430, 400], [430, 150], [660, 150], [660, 470], [990, 470]]],
+    castles: [{ x: 315, y: 482, path: 0, raids: [2, 6], foe: 'hfoot', spots: [[262, 338], [368, 338]] }],
+    spots: 10, gold: 460, hpMul: 1.4, goldMul: 1.0,
+    waves: { n: 12, b0: 52, g: 1.15, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hpavise', 1, 2], ['hscout', 1, 2], ['drummer', 2, 1], ['gapsa', 4, 1]], themes: 'm r m t s m t r m s t B' } });
+  add({ world: 3, name: '대야성', boss: 'chuheojo',
+    brief: '927년, 대야성. 고려군이 성을 친다. 장군 추허조가 망루에서 호령하면 가까운 탑이 잠시 멈춘다. 탑을 한곳에 몰지 말고 넓게 펼쳐라.',
+    paths: [[[-30, 300], [150, 300], [150, 110], [810, 110], [810, 490], [330, 490], [330, 300], [620, 300]]],
+    spots: 11, gold: 480, hpMul: 1.45, goldMul: 1.0,
+    waves: { n: 13, b0: 56, g: 1.145, interval: 15, pool: [['hfoot', 1, 3], ['harmored', 1, 2], ['hpavise', 1, 2], ['drummer', 1, 1], ['gapsa', 2, 2], ['flagman', 3, 1]], themes: 'm m t r m s t m r t s m B' } });
+  add({ world: 3, name: '서라벌 가는 길', kind: 'gil', theme: 'field',
+    brief: '927년, 견훤이 서라벌을 덮쳤다. 왕건이 구하러 달려간다. 길 옆에 성이 둘 있고, 견훤의 군사는 두 성에 한꺼번에 온다. 무사는 한 번에 한 성에만 갈 수 있다. 활 쏘는 기병은 군사로 막을 수 없다.',
+    paths: [[[-30, 120], [300, 120], [300, 300], [620, 300], [620, 470], [990, 470]], [[-30, 500], [300, 500], [300, 300], [620, 300], [620, 470], [990, 470]]],
+    castles: [{ x: 218, y: 215, path: 0, raids: [2, 6], foe: 'hfoot', spots: [[372, 210], [140, 186]] },
+      { x: 218, y: 405, path: 1, raids: [2, 8], foe: 'hfoot', spots: [[372, 400], [140, 434]] }],
+    spots: 9, gold: 500, hpMul: 1.5, goldMul: 1.0,
+    waves: { n: 13, b0: 60, g: 1.145, interval: 15, pool: [['hfoot', 1, 3], ['hscout', 1, 2], ['harmored', 1, 2], ['hpavise', 1, 1], ['harcher', 2, 2], ['drummer', 2, 1], ['gapsa', 3, 1], ['flagman', 4, 1]], themes: 'm r m s r t m s r m t s F' } });
+  add({ world: 3, name: '공산', boss: 'gyeonhwon', holdout: { secs: 75 },
+    brief: '927년, 공산. 견훤의 군대가 왕건을 에워쌌다. 견훤은 막을 수도 쓰러뜨릴 수도 없다. 견훤이 나타나면 75초 동안 길목을 지켜라. 그동안 왕건이 빠져나간다.',
+    paths: [[[-30, 480], [190, 480], [190, 170], [430, 170], [430, 430], [670, 430], [670, 140], [990, 140]]],
+    spots: 11, gold: 520, hpMul: 1.55, goldMul: 1.0,
+    waves: { n: 13, b0: 64, g: 1.145, interval: 15, pool: [['hfoot', 1, 3], ['hscout', 1, 2], ['harmored', 1, 2], ['hpavise', 1, 2], ['drummer', 1, 1], ['gapsa', 2, 2], ['harcher', 2, 1], ['flagman', 3, 1], ['bigsword', 4, 1]], themes: 'm r m t s m t r m t s t H' } });
 
   PK.stageById = (id) => S[id - 1];
   PK.stageBosses = (stage) => (stage.boss ? [].concat(stage.boss) : []);

@@ -1,5 +1,5 @@
 /*
- * data-enemies.js — 적 편성: 첫 판 당나라군(698) · 1장 도적, 후백제군, 수군, 바다 도적, 반란군(901~918)
+ * data-enemies.js — 적 편성: 첫 판 당나라군(698) · 1장 도적, 후백제군, 수군, 바다 도적, 반란군(901~918) · 2장 견훤의 군대(920~927)
  *   (전부 도형. 색이 아니라 "몸 모양 + 표식"으로 구분된다. 색은 어느 무리인지 알리는 데만 쓴다)
  *   있던 사람만 적장으로 세운다(SEASON2-PLAN.md 「역사에 맞추는 원칙」). 병사는 이름 없는 군사다.
  *   shape: 몸 모양 / feat: 덧붙는 표식(창·투구·돛·깃발 등)
@@ -7,6 +7,9 @@
  *   새 재주(시즌 2):
  *     boat  : 배. 물길로 와서 뭍(나루)에 닿으면 carry 의 군사를 내려놓는다. 물 위에서 부서지면 아무도 내리지 못한다. 병사로 막을 수 없다.
  *     siege : 성을 치는 군사. 길을 오다 어느 편도 아닌 호족의 성에 닿으면 성으로 들어가 성의 「버티는 힘」을 깎는다.
+ *     shoot : 말 위에서 활을 쏜다. 붙어 싸우지 않고 달리면서, 닿는 거리 안의 군사와 무사를 쏜다 { range, dmg, cd }. 군사로 막을 수 없다.
+ *   시즌 1에서 물려받은 재주: heal 둘레의 적을 낫게 한다 · summon 걸어오면서 적을 불러 모은다 · silence 가까운 탑을 잠시 멈춘다 ·
+ *     frostAura 가까운 탑을 늦춘다 · enrage 체력이 줄면 빨라진다
  *   적장의 마무리(out): 쓰러지는 대신 실제 기록대로 물러나거나 사로잡힌다.
  *     kind: retreat 물러난다 · captured 사로잡힌다 · caught 달아나다 붙잡힌다 / say: 싸움터에 뜨는 글 / title: 결과 창의 제목
  *   같은 뼈대를 다른 무리가 쓸 때는 twin() 으로 수치를 그대로 물려받는다.
@@ -72,6 +75,47 @@
       enrage: { below: 0.4, speed: 1.4 }, threat: 240, bounty: 220,
       out: { kind: 'caught', say: '환선길이 달아나다 붙잡혔다!', title: '환선길을 붙잡았다!' },
       desc: '궁궐을 지키던 장수. 왕건이 임금이 된 지 나흘째에 군사를 이끌고 쳐들어왔다. 말을 달려 빠르고, 힘이 빠지면 더 거세게 몰아친다.', tip: '병영과 무사로 길을 막고, 불화살 비를 아껴 두었다가 쓴다.' },
+
+    /* ── 2장 · 견훤의 군대 (920년 진례 ~ 927년 공산). 수치의 뼈대는 시즌 1의 큰방패병 · 도사 · 철기병 · 기수 · 맥도 장사다 ── */
+    hpavise: { name: '후백제 방패병', world: 3, shape: 'square', feat: ['shield'], color: '#3f8a66', r: 11,
+      hp: 170, speed: 42, armor: 0.75, dmg: [6, 12], cd: 1.2, gap: 1.2,
+      desc: '몸을 다 가리는 큰 방패를 들었다. 화살과 돌을 거의 막는다.', tip: '법사탑으로 잡는다.' },
+    drummer: { name: '북 치는 군사', world: 3, shape: 'pentagon', feat: ['drum'], color: '#4fa07a', r: 10,
+      hp: 140, speed: 50, mr: 0.4, dmg: [3, 6], cd: 1.2, gap: 2.5, heal: { every: 3, radius: 90, amount: 30 },
+      desc: '북을 쳐서 둘레의 군사를 북돋는다. 다친 적이 다시 힘을 낸다.', tip: '가장 먼저 잡는다. 법술은 잘 안 들으니 화살과 돌로.' },
+    gapsa: { name: '견훤의 갑사', world: 3, shape: 'octagon', feat: ['visor', 'spear'], color: '#2a6a52', r: 13,
+      hp: 540, speed: 55, armor: 0.6, dmg: [18, 30], cd: 1.1, lives: 2, gap: 1.8,
+      desc: '얼굴까지 가린 견훤의 으뜸 군사. 갑옷을 두르고도 빠르다. 놓치면 목숨이 둘 줄어든다.', tip: '법사탑을 모아 두고 병영으로 붙잡는다.' },
+    flagman: { name: '깃발 든 군사', world: 3, shape: 'pentagon', feat: ['banner'], color: '#58a888', r: 11,
+      hp: 310, speed: 44, mr: 0.6, dmg: [5, 10], cd: 1.2, gap: 3, summon: { type: 'hfoot', n: 2, every: 7, max: 8 },
+      desc: '긴 깃발을 들고 걸어오면서 보졸을 불러 모은다.', tip: '멀리 있을 때 화살과 돌로 먼저 잡는다.' },
+    harcher: { name: '활 쏘는 기병', world: 3, shape: 'arrow', feat: ['rider', 'bow'], color: '#b59a72', rider: '#3f9a6c', r: 10, unblockable: true,
+      hp: 60, speed: 88, gap: 0.7, shoot: { range: 105, dmg: [6, 10], cd: 1.3 },
+      desc: '말 위에서 활을 쏜다. 붙어 싸우지 않고 달리면서 군사와 무사를 쏜다.', tip: '군사로는 못 막는다. 궁수탑으로 빨리 잡는다.' },
+    bigsword: { name: '큰 칼 장사', world: 3, shape: 'pentagon', feat: ['greatsword'], color: '#357a5c', r: 14,
+      hp: 1150, speed: 34, dmg: [30, 50], cd: 1.5, lives: 3, gap: 3.5,
+      desc: '사람 키만 한 칼을 휘두른다. 군사를 금방 쓰러뜨린다. 놓치면 목숨이 셋 줄어든다.', tip: '느리다. 길 앞쪽부터 탑을 모아서 오래 때린다.' },
+
+    /* ── 2장 · 적장 (924년 조물성 · 925년 연산진 · 927년 대야성 · 927년 공산) ── */
+    yanggeom: { name: '양검', from: '후백제', world: 3, shape: 'tridown', feat: ['crest', 'spear', 'pennon'], color: '#2f8f6a', r: 22, boss: true,
+      hp: 3200, speed: 26, armor: 0.2, dmg: [45, 70], cd: 1.2, lives: 99, gap: 5,
+      summon: { type: 'hfoot', n: 4, every: 9, max: 20 }, threat: 300, bounty: 240,
+      out: { kind: 'retreat', say: '양검이 군사를 거두어 물러난다!', title: '양검을 물리쳤다!' },
+      desc: '견훤의 아들. 조물성을 치러 왔다. 걸어오면서 보졸을 자꾸 불러 모은다.', tip: '투석기로 보졸을 쓸어 내면서 양검을 때린다.' },
+    gilhwan: { name: '길환', from: '후백제', world: 3, shape: 'pill', feat: ['helm', 'blade'], color: '#2a7458', r: 22, boss: true,
+      hp: 3600, speed: 27, armor: 0.3, dmg: [55, 85], cd: 1.2, lives: 99, gap: 5,
+      summon: { type: 'harmored', n: 2, every: 12, max: 6 }, enrage: { below: 0.35, speed: 1.45 }, threat: 340, bounty: 260,
+      desc: '연산진을 지키는 후백제의 장군. 갑사를 불러내고, 힘이 빠지면 거세게 몰아친다.', tip: '법사탑으로 갑사를 잡는다. 불화살 비는 막판을 위해 아껴 둔다.' },
+    chuheojo: { name: '추허조', from: '후백제', world: 3, shape: 'square', feat: ['tower', 'pennon'], color: '#4a8a78', r: 22, boss: true,
+      hp: 4000, speed: 24, armor: 0.3, dmg: [50, 80], cd: 1.3, lives: 99, gap: 5,
+      silence: { every: 13, radius: 140, dur: 3 }, threat: 380, bounty: 280,
+      out: { kind: 'captured', say: '추허조를 사로잡았다!', title: '추허조를 사로잡았다!' },
+      desc: '대야성을 지키는 후백제의 장군. 망루 위에서 호령하면 가까운 탑이 잠시 멈춘다.', tip: '탑을 한곳에 몰지 말고 길을 따라 넓게 펼친다.' },
+    gyeonhwon: { name: '견훤', from: '후백제', world: 3, shape: 'diamond', feat: ['crown', 'spear', 'aura'], color: '#1f7a5a', r: 24, boss: true, unblockable: true,
+      hp: 9000, speed: 17, armor: 0.4, lives: 99, gap: 5,
+      frostAura: { radius: 150, cdMul: 1.4 }, summon: { type: 'gapsa', n: 1, every: 9, max: 99 }, threat: 420, bounty: 0,
+      desc: '후백제를 세운 임금. 왕건의 가장 큰 맞수다. 가까운 탑을 늦추고 갑사를 불러 모은다. 공산에서는 막을 수도 쓰러뜨릴 수도 없다.',
+      tip: '견훤은 내버려 두고 다른 적을 막는다. 견훤에게서 먼 탑이 제 힘을 낸다.' },
   });
 
   // 같은 뼈대를 다른 무리가 쓸 때: 수치는 그대로, 이름·모습만 다르다
@@ -90,6 +134,7 @@
     if (t.flying) v *= 1.25;
     if (t.regen) v *= 1.25;
     if (t.unblockable && !t.flying) v *= 1.15;
+    if (t.shoot) v *= 1.25;
     if (t.heal) v *= 1.5;
     if (t.explode) v *= 1.1;
     if (t.split) v += t.split.n * threat(E[t.split.type]);

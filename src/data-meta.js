@@ -18,7 +18,16 @@
     { s: 3, towers: { bomb: 2 }, spells: ['meteor'], note: '투석기 · 불화살 비' },
     { s: 4, towers: { arrow: 3, barracks: 3 }, note: '호족의 성 · 궁수탑 · 병영 3단계' },
     { s: 5, towers: { mage: 3, bomb: 3 }, note: '법사탑 · 투석기 3단계' },
-    // 특화는 2장부터 한 판에 하나씩 연다(SEASON2-BUILD.md 4)
+    // 특화는 2장부터 한 판에 하나씩 연다(SEASON2-BUILD.md 4). 탑마다 하나씩 먼저 열고, 나머지 넷은 3장에서 연다.
+    { s: 8, specs: ['ballista'], note: '특화 「큰 쇠뇌」 · 무사 「유금필」' },
+    { s: 9, specs: ['bell'], note: '특화 「큰 종」 · 옛 영웅 「김유신」' },
+    { s: 10, specs: ['oil'], note: '특화 「기름 항아리」 · 무사 「박술희」' },
+    { s: 11, specs: ['cavalry'], note: '특화 「기병대」' },
+    { s: 12, note: '옛 영웅 「계백」' },
+    { s: 14, specs: ['firearrow'], note: '특화 「불화살」' },
+    { s: 15, specs: ['lantern'], note: '특화 「연등」' },
+    { s: 16, specs: ['volley'], note: '특화 「연달아 던지기」' },
+    { s: 17, specs: ['archers'], note: '특화 「활 든 군사」' },
   ];
   PK.stageCaps = function (sid) {
     const c = { towers: { arrow: 0, barracks: 0, mage: 0, bomb: 0 }, specs: {}, spells: {}, hero: false };
@@ -129,7 +138,8 @@
    *   from 나라 / rank 왕·장군 / line 한 줄 소개 / role 싸우는 방식 / look 도형으로 그릴 때의 차림
    *   skills[].id 는 아이콘과 소리의 종류다(여러 무사가 같은 것을 쓴다). todo 는 아직 만들지 않은 기술(잠겨 보인다).
    *   왕건의 수치는 밸런스 측정(tools/sim.js)의 기준이라 건드리지 않는다(시즌 1의 김유신과 같다).
-   *   지금은 첫 판과 1장에 나오는 무사만 있다. 6번 뒤에 오는 무사(유금필…)는 2장을 만들 때 넣는다. */
+   *   startLevel  : 합류할 때의 레벨. 그때쯤의 왕건보다 하나 낮게 둔다(옛 영웅도 같다 — 늦게 열리는데 레벨 1이면 쓸 수가 없다).
+   *   지금은 2장까지 나오는 무사가 있다. 12번 뒤에 오는 무사(박수경…)는 3장을 만들 때 넣는다. */
   PK.HEROES = {
     /* ── 발해 (첫 판에서만) ── */
     daejoyeong: {
@@ -181,6 +191,31 @@
       ],
     },
 
+    yugeumpil: {
+      name: '유금필', from: '고려', rank: '장군', line: '고려가 선 뒤의 으뜸 장수', role: '말을 달려 가장 빠르다', color: '#ff9b6b', unlockAfter: 7, startLevel: 3,
+      look: { base: 'shield', hand: 'spear', back: 'banner' },
+      desc: '말을 타고 싸움터를 가장 빨리 누빈다. 돌격으로 적 무리를 휩쓴다.',
+      base: { hp: 275, dmg: [18, 26], armor: 0.3, cd: 0.9, speed: 128, aggro: 100 },
+      skills: [
+        { id: 'charge', name: '기병 돌격', lvl: 1, cd: 12, kind: 'aoe', self: true, radius: 92, dmg: [80, 115], type: 'physical',
+          desc: '말을 몰아 둘레의 적을 들이받는다. 큰 피해를 준다.' },
+        { id: 'resolve', name: '앞장선 장수', lvl: 4, cd: 26, kind: 'haste', mul: 2.2, dur: 6,
+          desc: '6초 동안 창이 크게 빨라진다.' },
+      ],
+    },
+    sulhui: {
+      name: '박술희', from: '고려', rank: '장군', line: '궁예를 지키다가 왕건을 따른 장수', role: '가장 튼튼하다. 느리다', color: '#9ab86a', unlockAfter: 9, startLevel: 4,
+      look: { base: 'shield', hand: 'axe', size: 1.15 },
+      desc: '큰 도끼를 든 든든한 장수. 걸음은 느리지만 좀처럼 쓰러지지 않는다.',
+      base: { hp: 380, dmg: [15, 22], armor: 0.4, cd: 1.15, speed: 80, aggro: 85 },
+      skills: [
+        { id: 'smash', name: '큰 도끼', lvl: 1, cd: 13, kind: 'aoe', self: true, radius: 75, dmg: [60, 90], type: 'physical', stun: 1.2,
+          desc: '도끼를 내리쳐 둘레의 적을 치고 1.2초 멈춰 세운다.' },
+        { id: 'guard', name: '버티기', lvl: 4, cd: 26, kind: 'guard', heal: 0.6, radius: 110, allyHeal: 0.2, armor: 0.35, dur: 8,
+          desc: '이를 악물고 버틴다. 자신을 크게 돌보고 8초 동안 방어를 높인다.' },
+      ],
+    },
+
     /* ── 태봉 (1장에서만) ── */
     gungye: {
       name: '궁예', from: '태봉', rank: '왕', line: '901년 송악에서 나라를 세운 임금', role: '멀리서 법술을 쓴다', color: '#b36bff', unlockAfter: 1, until: 6, heir: 'wanggeon', startLevel: 1,
@@ -196,9 +231,9 @@
       ],
     },
 
-    /* ── 옛 영웅 5명 (시즌 1의 수치 · 기술 · 그림 그대로. 「옛 영웅」 칸은 7번 뒤부터라 아직 화면에 나오지 않는다) ── */
+    /* ── 옛 영웅 5명 (시즌 1의 수치 · 기술 · 그림 그대로. 이야기 밖의 덤이라 「옛 영웅」 칸에 따로 보인다. 7번 뒤부터 한 명씩 열린다) ── */
     yushin: {
-      name: '김유신', from: '신라', rank: '장군', line: '삼국 통일의 주역', role: '근접 방어', color: '#f4c430', unlockAfter: 8, startLevel: 1, old: true,
+      name: '김유신', from: '신라', rank: '장군', line: '삼국 통일의 주역', role: '근접 방어', color: '#f4c430', unlockAfter: 8, startLevel: 3, old: true,
       look: { base: 'hex', hand: 'ringsword' },
       desc: '적을 붙잡고 버티는 방패. 길목에 세워 두면 든든하다.',
       base: { hp: 300, dmg: [13, 19], armor: 0.3, cd: 1.0, speed: 95, aggro: 85 },
@@ -210,7 +245,7 @@
       ],
     },
     gyebaek: {
-      name: '계백', from: '백제', rank: '장군', line: '황산벌에서 5천 결사대로 싸우다 전사', role: '근접 공격', color: '#e06aa6', unlockAfter: 11, startLevel: 3, old: true,
+      name: '계백', from: '백제', rank: '장군', line: '황산벌에서 5천 결사대로 싸우다 전사', role: '근접 공격', color: '#e06aa6', unlockAfter: 11, startLevel: 5, old: true,
       look: { base: 'diamond', hand: 'bigblade', head: 'band' },
       desc: '빠르고 매섭게 벤다. 김유신보다 덜 튼튼하다.',
       base: { hp: 250, dmg: [19, 27], armor: 0.2, cd: 0.85, speed: 100, aggro: 85 },
@@ -222,7 +257,7 @@
       ],
     },
     gaesomun: {
-      name: '연개소문', from: '고구려', rank: '장군', line: '당나라의 침입을 막아낸 대막리지', role: '근접 광역', color: '#ff8a3c', unlockAfter: 15, startLevel: 5, old: true,
+      name: '연개소문', from: '고구려', rank: '장군', line: '당나라의 침입을 막아낸 대막리지', role: '근접 광역', color: '#ff8a3c', unlockAfter: 15, startLevel: 6, old: true,
       look: { base: 'pent', hand: 'sword', back: 'fiveblades' },
       desc: '다섯 자루 칼을 차고 다녔다. 가까이서도 강하고, 칼을 던져 멀리 뭉친 적도 벤다.',
       base: { hp: 280, dmg: [16, 24], armor: 0.25, cd: 0.9, speed: 96, aggro: 85 },
@@ -234,7 +269,7 @@
       ],
     },
     eulji: {
-      name: '을지문덕', from: '고구려', rank: '장군', line: '살수대첩에서 수나라 대군을 격파', role: '원거리 광역 법술', color: '#c084fc', unlockAfter: 17, startLevel: 5, old: true,
+      name: '을지문덕', from: '고구려', rank: '장군', line: '살수대첩에서 수나라 대군을 격파', role: '원거리 광역 법술', color: '#c084fc', unlockAfter: 17, startLevel: 7, old: true,
       look: { base: 'pent', hand: 'fan' },
       desc: '불과 물의 계책으로 무리를 쓸어 버리는 지략가. 몸은 약하다.',
       base: { hp: 175, dmg: [5, 8], armor: 0, cd: 1.0, speed: 92, aggro: 34,
@@ -247,7 +282,7 @@
       ],
     },
     gwanggaeto: {
-      name: '광개토대왕', from: '고구려', rank: '왕', line: '만주와 한강 이북까지 영토를 넓힌 정복 군주', role: '근접 기마', color: '#f25f4c', unlockAfter: 23, startLevel: 6, old: true,
+      name: '광개토대왕', from: '고구려', rank: '왕', line: '만주와 한강 이북까지 영토를 넓힌 정복 군주', role: '근접 기마', color: '#f25f4c', unlockAfter: 23, startLevel: 9, old: true,
       look: { base: 'pent', hand: 'spear', head: 'crown', back: 'banner' },
       desc: '말을 달려 가장 빨리 움직인다. 돌격으로 적 무리를 휩쓴다.',
       base: { hp: 275, dmg: [18, 26], armor: 0.3, cd: 0.9, speed: 128, aggro: 100 },
@@ -263,6 +298,11 @@
   PK.HERO_ORDER = Object.keys(PK.HEROES).sort((a, b) => PK.HEROES[a].unlockAfter - PK.HEROES[b].unlockAfter);
   PK.HERO_MAIN = 'wanggeon'; // 처음 데리고 나가는 무사이자 밸런스의 기준
   PK.NATIONS = ['고려', '태봉', '발해'];
+  // 무사를 늘어놓는 칸: 나라별, 그리고 이야기 밖의 덤인 「옛 영웅」 칸(SEASON2-PLAN.md 「옛 영웅 5명」)
+  PK.OLD_GROUP = '옛 영웅';
+  PK.OLD_NOTE = '시대를 넘어 온 옛 영웅입니다. 이야기에는 나오지 않습니다.';
+  PK.HERO_GROUPS = PK.NATIONS.concat([PK.OLD_GROUP]);
+  PK.heroGroup = (id) => (PK.HEROES[id].old ? PK.OLD_GROUP : PK.HEROES[id].from);
   PK.HERO_RESPAWN = 15;
   // 그 판에 데리고 나갈 수 있는 무사인가(합류했는지는 저장이 따로 본다 — Save.heroUnlocked).
   //   판에 정해진 무사가 있으면 그 무사만. 옛 영웅은 때를 가리지 않는다.

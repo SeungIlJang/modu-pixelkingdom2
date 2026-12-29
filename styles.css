@@ -120,6 +120,8 @@ canvas.ic, canvas.glyph { display: block; flex: none; }
 .wavebtn.go { background: #2f8f4e; border-color: #56c271; animation: ring 1.2s infinite; }
 .wavebtn.early { background: #7a5c10; border-color: var(--gold); }
 .wavebtn:disabled { opacity: .6; }
+/* 버티는 판: 남은 시간을 또렷하게 보여 준다(누르는 단추가 아니다) */
+.wavebtn.hold:disabled { opacity: 1; background: #6a2a2a; border-color: #e0806a; color: #ffe3d8; }
 .field { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; background: #0a0d12; }
 .field > canvas, .field > #overlay { grid-area: 1 / 1; }
 #cv { display: block; touch-action: none; cursor: pointer; }
@@ -363,6 +365,10 @@ button.en-chip:hover { border-color: #fff; }
 .hp-chip.out small { color: var(--gold); }
 .hp-chip.locked canvas, .hp-chip.locked b { opacity: .45; }
 .hp-chip em { position: absolute; top: -7px; right: -4px; padding: 1px 5px; border-radius: 6px; background: var(--gold); color: #1b1500; font-style: normal; font-size: 10px; font-weight: 800; }
+/* 옛 영웅 칸: 이야기 밖의 덤이라 점선 테로 따로 묶는다 */
+.old-box { margin-top: 8px; padding: 6px 8px 8px; border: 1px dashed var(--line); border-radius: 10px; }
+.old-note { margin: 0 0 6px; font-size: 12px; line-height: 1.45; color: var(--dim); }
+.old-note em { font-style: normal; font-weight: 800; color: var(--gold); margin-right: 6px; }
 .hero-now { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
 .hero-now b { color: var(--text); margin-right: 4px; }
 .hb-head .hb-line { color: var(--text); margin-top: 3px; }

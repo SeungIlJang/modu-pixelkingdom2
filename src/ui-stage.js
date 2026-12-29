@@ -7,7 +7,7 @@
   const U = PK.UI, el = U.el, $ = U.$, R = PK.Render, A = PK.audio, Save = PK.Save;
 
   const TRAIT = { arrow: '빠르게 쏜다', barracks: '군사 셋이 길을 막는다', mage: '갑옷을 무시한다', bomb: '넓게 친다' };
-  const THEME = { m: '여느 공격', r: '빠른 적이 온다', t: '튼튼한 적이 온다', s: '떼로 몰려온다', F: '총공격', B: '적장이 온다!' };
+  const THEME = { m: '여느 공격', r: '빠른 적이 온다', t: '튼튼한 적이 온다', s: '떼로 몰려온다', F: '총공격', B: '적장이 온다!', H: '견훤이 온다. 버텨라!' };
   const SKILL_KEYS = ['Q', 'W'];
   const TIPS = {
     build: '＋ 표시가 있는 빈 터를 눌러 탑을 지어 보세요. 처음에는 궁수탑을 추천합니다.',
@@ -120,7 +120,7 @@
   function finish() {
     halt();
     const g = game;
-    PK.Meta.showResult({ sid: stage.id, won: g.won, lives: g.lives, livesMax: g.livesMax, time: g.time, kills: g.stats.kills, bonus: g.stats.bonus,
+    PK.Meta.showResult({ sid: stage.id, won: g.won, lives: g.lives, livesMax: g.livesMax, time: g.time, kills: g.stats.kills, bonus: g.stats.bonus, hold: g.holdT != null,
       leaked: g.stats.leaked, wave: g.waveIndex + 1, waves: g.waves.length, heroId: cfg.heroId, diff: cfg.diff });
   }
 
@@ -172,9 +172,15 @@
       case 'enrage': R.ring(e.x, e.y, 90, '#ff4a3a', 0.8, 6); R.shake(8); A.play('enrage'); banner('적장이 마지막 돌격에 나섰다!', 'boss', 2.2); break;
       case 'cleave': R.ring(e.x, e.y, e.r, '#ffffff', 0.25, 3); break;
       case 'beam':
-        R.beam([{ x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }], e.crit ? '#fff3a0' : '#e9f2ff', 0.16, e.crit ? 4 : 2);
-        R.burst(e.x2, e.y2, '#ffffff', { n: 4, speed: 60, life: 0.25, size: 2 });
+        // thick = 큰 쇠뇌의 굵은 화살: 꿰뚫은 적마다 불꽃이 튄다
+        R.beam([{ x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }], e.crit ? '#fff3a0' : '#e9f2ff', e.thick ? 0.22 : 0.16, e.thick ? 4 : e.crit ? 4 : 2);
+        if (e.pts) for (const p of e.pts) R.burst(p.x, p.y, '#ffffff', { n: 5, speed: 70, life: 0.25, size: 2 });
+        else R.burst(e.x2, e.y2, '#ffffff', { n: 4, speed: 60, life: 0.25, size: 2 });
         break;
+      // 큰 종: 종소리가 둘레로 퍼진다
+      case 'nova': R.ring(e.x, e.y - 8, e.r, e.color, 0.45, 4); R.ring(e.x, e.y - 8, e.r * 0.6, '#fff3c4', 0.35, 2); break;
+      // 활 쏘는 기병이 군사나 무사를 쐈다
+      case 'eshot': R.beam([{ x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }], '#e8d9b0', 0.12, 1.5); A.play('eshot'); break;
       case 'bolt':
         R.beam(e.pts, '#fff7a8', 0.22, 3, true);
         for (let i = 1; i < e.pts.length; i++) R.burst(e.pts[i].x, e.pts[i].y, '#fff7a8', { n: 3, speed: 60, life: 0.25, size: 2 });
@@ -221,24 +227,25 @@
         R.shake(4); A.play('leak'); flash(dom.chipLife, 'hurt');
         break;
       case 'revive': R.ring(e.x, e.y, 34, '#ffffff', 0.5, 3); A.play('revive'); break;
-      case 'end': onEnd(e.won); break;
+      case 'end': onEnd(e.won, e.hold); break;
     }
   }
   function onWave(e) {
     const w = game.waves[e.n - 1];
     const raid = w.groups.find((g) => g.raid != null && game.castles[g.raid] && game.castles[g.raid].side === 'neutral');
-    if (e.boss) banner('적장 등장 — ' + PK.stageBosses(stage).map((b) => PK.ENEMIES[b].name).join(' · '), 'boss', 2.6);
+    if (e.hold) banner(e.hold + '초를 버텨라!', 'boss', 3.6, PK.josa(PK.ENEMIES[PK.stageBosses(stage)[0]].name, '은/는') + ' 막을 수도 쓰러뜨릴 수도 없다');
+    else if (e.boss) banner('적장 등장 — ' + PK.stageBosses(stage).map((b) => PK.ENEMIES[b].name).join(' · '), 'boss', 2.6);
     else if (raid) banner('견훤의 군사가 성을 치러 온다!', 'warn', 2.8, '성에 닿기 전에 막아라. 성을 먼저 얻으면 그냥 지나간다');
     else if (e.last) banner('마지막 웨이브!', 'warn', 2.2);
     else banner('웨이브 ' + e.n + ' / ' + e.total, '', 1.6, THEME[w.theme]);
     A.play(e.boss ? 'bossWave' : 'wave');
     tutorialOn('wave', e.n);
   }
-  function onEnd(won) {
+  function onEnd(won, hold) {
     ended = true; endTimer = won ? 1.8 : 1.3;
     ui.arm = null; select(null);
     A.play(won ? 'win' : 'lose');
-    banner(won ? '방어 성공!' : '길목이 뚫렸다…', won ? 'win' : 'lose', 3);
+    banner(won ? (hold ? '버텨 냈다! 왕건이 빠져나갔다' : '방어 성공!') : '길목이 뚫렸다…', won ? 'win' : 'lose', 3);
   }
   function newEnemy(type) {
     const t = PK.ENEMIES[type];
@@ -356,9 +363,11 @@
     if (g.over) label = g.won ? '승리' : '패배';
     else if (g.phase === 'prep') { label = '▶ 전투 시작'; on = true; cls = 'go'; }
     else if (g.phase === 'interval') { label = '다음 웨이브 ' + Math.ceil(g.nextWaveT) + '초 · +' + g.earlyBonus() + ' 골드'; on = true; cls = 'early'; }
+    else if (g.holdT != null) label = '버텨라! 남은 ' + Math.ceil(g.holdT) + '초';
     else if (g.phase === 'spawning') label = '웨이브 진행 중';
     else label = '마지막 웨이브';
     setText('wbl', dom.btnWave, label);
+    if (!on && g.holdT != null && !g.over) cls = 'hold';
     if (cache.wbs !== cls + on) { cache.wbs = cls + on; dom.btnWave.disabled = !on; dom.btnWave.className = 'wavebtn ' + cls; }
 
     const pk = g.phase + ':' + g.waveIndex;
@@ -396,8 +405,8 @@
     const next = g.waves[g.waveIndex + 1];
     ui.nextPaths = next && (g.phase === 'prep' || g.phase === 'interval') ? PK.wavePaths(next) : [];
     if (g.over) return;
-    if (!next) { pv.appendChild(el('div', { class: 'pv-label' }, el('b', { text: '마지막 웨이브' }), el('small', { text: '남은 적을 모두 막아내면 승리!' }))); return; }
-    pv.appendChild(el('div', { class: 'pv-label' + (next.theme === 'B' ? ' boss' : '') }, el('b', { text: g.waveIndex < 0 ? '첫 웨이브' : '다음 웨이브 ' + next.n }), el('small', { text: THEME[next.theme] || '' })));
+    if (!next) { pv.appendChild(el('div', { class: 'pv-label' }, el('b', { text: g.holdMax ? '버티는 싸움' : '마지막 웨이브' }), el('small', { text: g.holdMax ? '시간이 다 될 때까지 길목을 지키면 승리!' : '남은 적을 모두 막아내면 승리!' }))); return; }
+    pv.appendChild(el('div', { class: 'pv-label' + (next.theme === 'B' || next.theme === 'H' ? ' boss' : '') }, el('b', { text: g.waveIndex < 0 ? '첫 웨이브' : '다음 웨이브 ' + next.n }), el('small', { text: THEME[next.theme] || '' })));
     const row = el('div', { class: 'pv-row' });
     for (const s of PK.waveSummary(next)) {
       const t = PK.ENEMIES[s.type];
@@ -426,7 +435,7 @@
   function costTag(cost) { return el('span', { class: 'pp-cost' }, U.shape('coin'), String(cost)); }
   function statLine(s) {
     const r = Math.round;
-    if (s.kind === 'barracks') return '군사 ' + s.count + ' · 체력 ' + s.hp + ' · 피해 ' + r(s.dmgMin) + '–' + r(s.dmgMax) + (s.armor ? ' · 방어 ' + r(s.armor * 100) + '%' : '');
+    if (s.kind === 'barracks') return '군사 ' + s.count + ' · 체력 ' + s.hp + ' · 피해 ' + r(s.dmgMin) + '–' + r(s.dmgMax) + (s.armor ? ' · 방어 ' + r(s.armor * 100) + '%' : '') + (s.ranged ? ' · 활 ' + r(s.ranged.dmgMin) + '–' + r(s.ranged.dmgMax) : '');
     return '피해 ' + r(s.dmgMin) + '–' + r(s.dmgMax) + ' · ' + +s.cd.toFixed(2) + '초마다 · 사거리 ' + r(s.range);
   }
   function unlockStage(spec) { const u = PK.UNLOCKS.find((x) => x.specs && x.specs.indexOf(spec) >= 0); return u ? u.s : 0; }

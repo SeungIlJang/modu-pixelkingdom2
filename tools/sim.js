@@ -151,15 +151,20 @@ function play(stage, cfg) {
     }
   }
 
-  // 호족의 성: 골드가 되면 예물을 보내고, 안 되면 무사를 보낸다
+  // 호족의 성: 골드가 되면 예물을 보내고, 안 되면 무사를 보낸다.
+  // 성이 둘이면 처음 골드를 예물에 다 쓰지 않는다 — 무사가 한 성에 가고, 무사가 못 가는 성에만 예물을 보낸다.
   const castleMode = cfg.castle || 'get';
   const gotAt = g.castles.map(() => null);
   function castle() {
     if (castleMode === 'ignore') return;
+    const many = g.castles.length > 1;
     for (const c of g.castles) {
       if (c.side === 'ally') continue;
+      const free = g.hero && !g.hero.dead && !g.hero.envoy;
+      if (g.hero && g.hero.envoy === c) continue;
+      if (many && castleMode === 'get' && free) { g.castleSend(c); continue; }
       if (castleMode !== 'hero' && g.gold * skill >= g.castleCost(c) && g.castleGift(c)) continue;
-      if (castleMode !== 'gift' && g.hero && !g.hero.dead && !g.hero.envoy) g.castleSend(c);
+      if (castleMode !== 'gift' && free) g.castleSend(c);
     }
   }
 
@@ -229,6 +234,12 @@ function check() {
     if (wet && wet === paths.length) msg.push('뭍길이 없음');
     for (const q of st.waves.pool) if (!PK.ENEMIES[q[0]]) msg.push('없는 적 ' + q[0]);
     for (const b of PK.stageBosses(st)) if (!PK.ENEMIES[b] || !PK.ENEMIES[b].boss) msg.push('적장이 아님 ' + b);
+    // 버티는 판: 쓰러뜨릴 수 없는 적장이 버티는 시간 안에 길 끝에 닿아서는 안 된다(닿으면 무조건 진다)
+    if (st.holdout) {
+      const b = PK.ENEMIES[PK.stageBosses(st)[0]], p0 = paths.find((p) => !PK.waterEnd(st, p.idx)) || paths[0];
+      if (!b) msg.push('버티는 판에 적장이 없음');
+      else if (p0.total / b.speed < (st.holdout.secs + 5) * 1.1) msg.push('적장이 ' + (p0.total / b.speed).toFixed(0) + '초면 길 끝에 닿음(버티는 시간 ' + st.holdout.secs + '초)');
+    }
     if (st.hero && !PK.HEROES[st.hero]) msg.push('없는 무사 ' + st.hero);
     const len = paths.map((p) => Math.round(p.total)).join('/');
     console.log(String(st.id).padStart(2), PK.stageLabel(st.id).padEnd(4), st.name.padEnd(10), '길', len.padEnd(12), '건설지', own.length + (spots.length > own.length ? '+' + (spots.length - own.length) : ''), msg.length ? '⚠ ' + msg.join(', ') : 'ok');
@@ -330,8 +341,10 @@ function tune(only, keep) {
     const base = PK.stageIncome(st) - st.gold;
     st.goldMul = round3(Math.max(0.3, (goldTarget(st) * PK.maxSpend(st) - st.gold) / base)); st._waves = null;
     // 2) 적 체력
-    const lo = st.id <= 3 ? 20 : 18;
-    st.bossMul = st.boss ? 0.02 : 1;
+    // 버티는 판은 그 장에서 가장 어렵게 둔다(목숨을 조금 더 잃어도 된다). 적장을 쓰러뜨릴 수 없으므로 적장 체력은 맞추지 않는다.
+    const duel = st.boss && !st.holdout;
+    const lo = st.id <= 3 ? 20 : st.holdout ? 15 : 18;
+    st.bossMul = duel ? 0.02 : 1;
     const fits = (m) => { st.hpTune = m; return !!okAll(st, seeds, lo); };
     // --keep: 지금 값이 아직 기준에 맞으면 그대로 두고, 아니면 그 아래에서만 찾는다(병사를 더 세게 만들지 않는다)
     const prev = keep && PK.TUNING && PK.TUNING[st.id] ? PK.TUNING[st.id].hpTune : null;
@@ -342,7 +355,7 @@ function tune(only, keep) {
     //    맞는 값이 없거나 적장이 너무 일찍 쓰러지면, 병사들의 체력을 5%씩 물려서 다시 찾는다.
     //    (병사 체력을 한계까지 올려 두면 서툰 봇에게 여유가 없어, 적장이 허수아비여야만 조건이 맞는다)
     let res;
-    if (st.boss) {
+    if (duel) {
       for (let tries = 0; ; tries++) {
         const b = bsearch(0.05, 8, 12, (m) => { st.bossMul = m; return okBoss(st, seeds); });
         st.bossMul = b === null ? 0.05 : b;
@@ -353,9 +366,9 @@ function tune(only, keep) {
       }
     } else res = worst(st, seeds);
     out[st.id] = { hpTune: st.hpTune, goldMul: st.goldMul };
-    if (st.boss) out[st.id].bossMul = st.bossMul;
+    if (duel) out[st.id].bossMul = st.bossMul;
     console.log(String(st.id).padStart(2), st.name.padEnd(12), 'hp×', out[st.id].hpTune.toFixed(2), 'gold×', out[st.id].goldMul.toFixed(2),
-      st.boss ? 'boss×' + out[st.id].bossMul.toFixed(2) + ' 진행 ' + res.prog.toFixed(2) : '', '목숨', res.won ? res.lives : 'X');
+      duel ? 'boss×' + out[st.id].bossMul.toFixed(2) + ' 진행 ' + res.prog.toFixed(2) : st.holdout ? '버티는 판' : '', '목숨', res.won ? res.lives : 'X');
   }
   const body = '/* data-tuning.js — tools/sim.js --tune 이 만든 파일(직접 고치지 말 것).\n   판마다의 적 체력(hpTune)·현상금(goldMul)·보스 체력(bossMul) 보정값. */\n(function () {\n  const PK = (window.PK = window.PK || {});\n  PK.TUNING = ' +
     JSON.stringify(out, null, 1).replace(/\n\s*/g, ' ') + ';\n  for (const st of PK.STAGES) {\n    const t = PK.TUNING[st.id];\n    if (!t) continue;\n    st.hpTune = t.hpTune; st.goldMul = t.goldMul; st.bossMul = t.bossMul || 1; st._waves = null;\n  }\n})();\n';
@@ -365,13 +378,14 @@ function tune(only, keep) {
 
 /* 호족의 성이 실제로 결과를 바꾸는지: 성이 있는 판을 네 가지 봇으로 돌린다 */
 function castleTable() {
-  const modes = [['get', '예물이 되면 예물, 아니면 무사'], ['gift', '예물만'], ['hero', '무사만'], ['ignore', '성을 내버려 둠']];
+  // 「무사만(왕건 아님)」은 성을 얻는 데 18초가 걸리는 무사로 돌린다(왕건은 10초)
+  const modes = [['get', '기준 봇(예물과 무사)'], ['gift', '예물만'], ['hero', '무사만(왕건)'], ['hero', '무사만(왕건 아님)', 'sungyeom'], ['ignore', '성을 내버려 둠']];
   for (const st of PK.STAGES) {
     if (!st.castles) continue;
     console.log('── ' + PK.stageTitle(st) + ' ──');
-    for (const [mode, label] of modes) {
+    for (const [mode, label, heroId] of modes) {
       for (const bot of [['평범한 봇', {}], ['서툰 봇', { skill: 0.85, starsPerStage: 1.5 }]]) {
-        const rs = [1, 2, 3].map((seed) => play(st, Object.assign({ seed, castle: mode }, bot[1])));
+        const rs = [1, 2, 3].map((seed) => play(st, Object.assign({ seed, castle: mode, heroId }, bot[1])));
         console.log('  ' + label.padEnd(18), bot[0].padEnd(6), rs.map((r) => (r.won ? '승 ' + String(r.lives).padStart(2) : '패 ' + (r.wave + '/' + r.waves).padStart(5)) +
           ' [' + r.castles.map((c) => c.side + (c.at === null ? '' : c.at + '초')).join(',') + ']').join('   '));
       }

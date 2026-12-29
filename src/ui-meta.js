@@ -82,8 +82,8 @@
         track));
     }
     // 아직 만들지 않은 장
-    body.appendChild(el('section', { class: 'world locked done-note' }, el('header', null, el('h2', { text: '2장 · 공산' }),
-      el('p', { text: '지금 만들고 있습니다. 왕건과 견훤의 긴 싸움이 여기서 이어집니다.' }))));
+    body.appendChild(el('section', { class: 'world locked done-note' }, el('header', null, el('h2', { text: '3장 · 고창' }),
+      el('p', { text: '지금 만들고 있습니다. 공산에서 진 왕건이 고창에서 견훤과 다시 맞섭니다.' }))));
     if (focusEl) setTimeout(() => focusEl.scrollIntoView({ block: 'center', behavior: 'instant' in window ? 'instant' : 'auto' }), 0);
   }
 
@@ -117,6 +117,7 @@
     right.appendChild(el('p', { class: 'lead', text: st.brief }));
     const note = PK.unlockNote(sid);
     if (note) right.appendChild(el('p', { class: 'unlock' }, el('em', { text: '새로 열림' }), note));
+    if (st.holdout) right.appendChild(el('p', { class: 'unlock' }, el('em', { text: '버티는 싸움' }), '마지막 웨이브에 ' + PK.josa(PK.ENEMIES[PK.stageBosses(st)[0]].name, '이/가') + ' 나타납니다. 막을 수도 쓰러뜨릴 수도 없습니다. 그때부터 ' + st.holdout.secs + '초를 버티면 이깁니다.'));
     // 등장하는 적
     const en = el('div', { class: 'en-row' });
     for (const id of stageEnemies(st)) {
@@ -129,22 +130,25 @@
     // 무사 고르기: 그 판에 함께할 수 있는 무사만 나온다(정해진 무사가 있는 판은 그 무사만)
     let pick = caps.hero ? Save.pickFor(sid) : null;
     if (pick) {
-      const row = el('div', { class: 'hero-pick' }), now = el('p', { class: 'hero-now' });
+      // 옛 영웅은 이야기 밖의 덤이라 칸을 따로 둔다
+      const row = el('div', { class: 'hero-pick' }), oldRow = el('div', { class: 'hero-pick' }), oldBox = el('div', { class: 'old-box' }), now = el('p', { class: 'hero-now' });
+      oldBox.append(el('p', { class: 'old-note' }, el('em', { text: PK.OLD_GROUP }), PK.OLD_NOTE), oldRow);
       const draw = () => {
-        row.innerHTML = '';
+        row.innerHTML = ''; oldRow.innerHTML = '';
         for (const id of Save.heroesFor(sid)) {
           const H = PK.HEROES[id];
           const b = el('button', { class: 'hp-chip' + (pick === id ? ' on' : ''), type: 'button' }, R.icon('hero', id, 36), el('b', { text: H.name }),
             el('small', { text: 'Lv' + Save.heroLevel(id) + (Save.heroState(id) === 'left' ? ' · 떠남' : '') }));
           b.addEventListener('click', () => { A.play('ui'); pick = id; if (!st.hero) { Save.data.hero = id; Save.save(); } draw(); });
-          row.appendChild(b);
+          (H.old ? oldRow : row).appendChild(b);
         }
+        oldBox.style.display = oldRow.firstChild ? '' : 'none';
         const H = PK.HEROES[pick];
         now.innerHTML = '';
         now.append(el('b', { text: H.name }), ' ' + H.role + ' · 기술: ' + H.skills.filter((s) => !s.todo).map((s) => s.name).join(', '));
       };
       draw();
-      right.append(el('h3', { text: st.hero ? '함께 싸울 무사 (이 판은 ' + PK.HEROES[st.hero].name + '과 함께합니다)' : '함께 싸울 무사' }), row, now);
+      right.append(el('h3', { text: st.hero ? '함께 싸울 무사 (이 판은 ' + PK.HEROES[st.hero].name + '과 함께합니다)' : '함께 싸울 무사' }), row, oldBox, now);
     }
     // 난이도
     const dseg = el('div', { class: 'seg' });
@@ -193,7 +197,7 @@
       const bosses = PK.stageBosses(st);
       // 적장은 쓰러지지 않고 기록대로 물러나거나 사로잡힌다 — 그 판의 마무리 글을 제목으로 쓴다
       const bossTitle = (b) => { const E = PK.ENEMIES[b]; return E.out ? E.out.title : E.name + ' 격파!'; };
-      body.append(el('h2', { class: 'res-title', text: bosses.length ? bosses.map(bossTitle).join(' ') : '방어 성공!' }), sw);
+      body.append(el('h2', { class: 'res-title', text: st.holdout ? '길목을 지켜 냈다!' : bosses.length ? bosses.map(bossTitle).join(' ') : '방어 성공!' }), sw);
       for (let i = 0; i < stars; i++) setTimeout(() => { if (!sw.isConnected) return; sw.children[i].classList.add('on', 'pop'); A.play('star'); }, 450 + i * 380);
       body.appendChild(el('p', { class: 'res-sub', text: stars === 3 ? '완벽한 방어!' : stars === 2 ? '별 3개: 생명을 ' + Math.ceil(res.livesMax * 0.9) + ' 이상 남기기' : '별 2개: 생명을 ' + Math.ceil(res.livesMax * 0.4) + ' 이상 남기기' }));
       body.appendChild(el('div', { class: 'facts' },
@@ -203,7 +207,10 @@
       if (out.xp) body.appendChild(xpBlock(res.heroId, out));
       const news = el('ul', { class: 'news' });
       if (out.newStars) news.appendChild(el('li', null, el('em', { text: '별 +' + out.newStars }), '지도의 「업그레이드」에서 쓸 수 있습니다. (남은 별 ' + Save.freeStars() + ')'));
-      for (const h of out.newHeroes) news.appendChild(el('li', null, el('em', { text: '새 무사' }), PK.josa(PK.HEROES[h].name, '이/가') + ' 함께합니다. 출전 준비 화면에서 고를 수 있습니다.'));
+      for (const h of out.newHeroes) {
+        if (PK.HEROES[h].old) news.appendChild(el('li', null, el('em', { text: PK.OLD_GROUP }), PK.josa(PK.HEROES[h].name, '이/가') + ' 시대를 넘어 찾아왔습니다. 이야기에는 나오지 않는 덤입니다.'));
+        else news.appendChild(el('li', null, el('em', { text: '새 무사' }), PK.josa(PK.HEROES[h].name, '이/가') + ' 함께합니다. 출전 준비 화면에서 고를 수 있습니다.'));
+      }
       // 이 판을 끝으로 떠나는 무사. 쌓은 경험치는 물려받을 무사에게 간다(떠난 무사의 것도 그대로 남는다)
       for (const l of out.left) {
         const H = PK.HEROES[l.id];
@@ -219,7 +226,7 @@
       const last = res.sid === PK.STAGES.length;
       // 장의 마지막 싸움을 이기고 나갈 때는 그 장을 맺는 이야기를 먼저 들려준다
       const leave = (fn) => () => { const sc = Story.afterClear(res.sid); if (sc) Story.play(sc, fn); else fn(); };
-      // 지금 있는 마지막 판을 처음 이기면, 맺는 이야기 뒤에 「여기까지」 창을 보여 준다(2장부터는 아직 만들지 않았다)
+      // 지금 있는 마지막 판을 처음 이기면, 맺는 이야기 뒤에 「여기까지」 창을 보여 준다(3장부터는 아직 만들지 않았다)
       if (last && out.first) foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('계속', 'primary big', leave(() => { toMap(); showSoFar(); })));
       else foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('지도', 'ghost', leave(() => toMap())), next ? U.btn('다음 판', 'primary big', leave(() => { toMap(next.id); openBriefing(next.id); })) : null);
     } else {
@@ -242,13 +249,13 @@
   function showSoFar() {
     const d = Save.data;
     A.play('win');
-    U.modal({ title: '1장을 마쳤습니다', cls: 'small ending', closable: false, body: el('div', { class: 'story' },
+    U.modal({ title: '2장을 마쳤습니다', cls: 'small ending', closable: false, body: el('div', { class: 'story' },
       el('div', { class: 'ending-row' }, PK.HERO_ORDER.filter((h) => Save.heroUnlocked(h)).map((h) => R.icon('hero', h, 34))),
-      el('p', { text: '왕건이 임금이 되고 고려가 시작되었습니다. 길목을 지켜 준 당신 덕분입니다.' }),
+      el('p', { text: '왕건은 공산에서 크게 졌지만 살아서 돌아왔습니다. 길목을 지켜 준 당신 덕분입니다.' }),
       el('div', { class: 'facts' },
         el('span', null, '모은 별 ', el('b', { text: Save.totalStars() + ' / ' + MAX_STARS() })), el('span', null, '플레이 시간 ', el('b', { text: PK.fmtTime(d.playSec) })),
         el('span', null, '물리친 적 ', el('b', { text: d.stats.kills }))),
-      el('p', { class: 'dim', text: '2장 「공산」은 지금 만들고 있습니다. 그동안 모든 판의 별 3개와 「어려움」 난이도에 도전해 보세요. 지나온 이야기는 지도의 「이야기」에서 다시 볼 수 있습니다.' })),
+      el('p', { class: 'dim', text: '3장 「고창」은 지금 만들고 있습니다. 그동안 모든 판의 별 3개와 「어려움」 난이도에 도전해 보세요. 지나온 이야기는 지도의 「이야기」에서 다시 볼 수 있습니다.' })),
       buttons: [U.btn('지도로 돌아가기', 'primary', () => { U.closeModal(); renderMap(PK.STAGES.length); })] });
   }
 
@@ -328,6 +335,7 @@
       card.appendChild(el('div', { class: 'hb-head' }, R.icon('hero', id, 60), el('div', null, el('b', { text: H.name }), el('small', { text: H.from + ' ' + H.rank + ' · ' + H.role }), el('small', { class: 'hb-line', text: H.line }))));
       card.appendChild(el('p', { text: H.desc }));
       card.appendChild(el('p', { class: 'unlock' }, el('em', { text: '함께하는 때' }), heroSpan(H) + (state === 'left' ? ' · 지금은 떠났습니다. 지나온 판을 다시 할 때 고를 수 있습니다.' : '')));
+      if (H.old) card.appendChild(el('p', { class: 'unlock' }, el('em', { text: PK.OLD_GROUP }), PK.OLD_NOTE));
       if (!un) { card.appendChild(el('p', { class: 'unlock' }, el('em', { text: '합류' }), PK.stageLabel(H.unlockAfter) + '을 끝내면 함께합니다. (Lv' + H.startLevel + '에서 시작)')); return card; }
       const lv = Save.heroLevel(id), xp = Save.data.heroXp[id] || 0, lo = PK.HERO_XP[lv - 1], hi = PK.HERO_XP[lv], mul = PK.heroStatMul(lv) * power, b = H.base;
       card.appendChild(el('div', { class: 'xp-top' }, el('b', { text: 'Lv' + lv }), el('span', { text: hi ? '다음 레벨까지 ' + (hi - xp) : '최고 레벨' })));
@@ -353,17 +361,20 @@
       const list = el('div', { class: 'hero-list' });
       const joined = listed.filter((id) => Save.heroUnlocked(id)).length;
       list.appendChild(el('p', { class: 'dim', text: '만난 무사 ' + joined + ' / ' + listed.length + ' · 판을 깨 나가면 차례로 함께합니다. 무사마다 함께하는 때가 다릅니다.' }));
-      for (const nation of PK.NATIONS) {
+      for (const nation of PK.HERO_GROUPS) {
         const grid = el('div', { class: 'hero-pick' });
         for (const id of listed) {
           const H = PK.HEROES[id], state = Save.heroState(id), un = state !== 'locked';
-          if (H.from !== nation) continue;
+          if (PK.heroGroup(id) !== nation) continue;
           const b = el('button', { class: 'hp-chip' + (sel === id ? ' on' : '') + (un ? '' : ' locked') + (Save.data.hero === id ? ' out' : ''), type: 'button' }, R.icon('hero', id, 36), el('b', { text: H.name }),
             el('small', { text: un ? 'Lv' + Save.heroLevel(id) + (state === 'left' ? ' · 떠남' : '') : PK.stageLabel(H.unlockAfter) + ' 뒤' }), fresh.indexOf(id) >= 0 ? el('em', { text: '새' }) : null);
           b.addEventListener('click', () => { A.play('ui'); sel = id; draw(); });
           grid.appendChild(b);
         }
-        if (grid.firstChild) list.append(el('h3', { text: nation }), grid);
+        if (!grid.firstChild) continue;
+        list.append(el('h3', { text: nation }));
+        if (nation === PK.OLD_GROUP) list.append(el('p', { class: 'dim old-note', text: PK.OLD_NOTE }));
+        list.append(grid);
       }
       list.appendChild(el('p', { class: 'dim', text: '무사는 판을 끝낼 때마다 경험치를 얻습니다. 처음 깨는 판에서 가장 많이 얻고, 져도 조금은 얻습니다.' }));
       body.append(list, detail(sel));
@@ -379,11 +390,14 @@
     if (t.boat) traits.push('배 — 물길로 온다');
     if (t.carry) traits.push('나루에 닿으면 ' + PK.ENEMIES[t.carry.type].name + ' ' + t.carry.n + '명이 내림');
     if (t.unblockable && !t.boat) traits.push('군사 사이로 빠져나감');
+    if (t.shoot) traits.push('멀리서 군사와 무사를 쏜다');
+    if (t.silence) traits.push('가까운 탑을 잠시 멈춤');
+    if (t.frostAura) traits.push('가까운 탑을 늦춤');
     if (t.siege) traits.push('호족의 성을 친다');
     if (t.regen) traits.push('재생');
-    if (t.heal) traits.push('주변 치유');
+    if (t.heal) traits.push('둘레의 적을 낫게 함');
     if (t.split) traits.push('쓰러지면 흩어짐');
-    if (t.summon) traits.push('졸개를 부름');
+    if (t.summon) traits.push(PK.josa(PK.ENEMIES[t.summon.type].name, '을/를') + ' 불러 모음');
     if (t.enrage) traits.push('막판에 빨라짐');
     const OUT = { retreat: '이 적장은 쓰러지지 않고 물러납니다. 기록에도 겨우 빠져나갔다고 적혀 있습니다.', captured: '이 적장은 쓰러지지 않고 사로잡힙니다.', caught: '이 적장은 달아나다 붙잡힙니다.' };
     U.modal({ title: t.name, cls: 'small', body: el('div', { class: 'einfo' },
@@ -428,13 +442,14 @@
           }
           pane.appendChild(card);
         }
-        pane.appendChild(el('p', { class: 'dim', text: '탑의 마지막 단계(특화)는 2장부터 열립니다.' }));
+        pane.appendChild(el('p', { class: 'dim', text: '탑의 마지막 단계(특화)는 2장부터 한 판에 하나씩 열립니다. 3단계 탑에서 둘 가운데 하나를 고릅니다.' }));
       } else if (cur === 'hero') {
         pane.appendChild(el('p', { class: 'dim', text: '다시 갈라진 땅의 임금과 장수들입니다. 무사마다 함께하는 때가 다릅니다.' }));
-        for (const nation of PK.NATIONS) {
-          const ids = PK.HERO_ORDER.filter((id) => Save.heroListed(id) && PK.HEROES[id].from === nation);
+        for (const nation of PK.HERO_GROUPS) {
+          const ids = PK.HERO_ORDER.filter((id) => Save.heroListed(id) && PK.heroGroup(id) === nation);
           if (!ids.length) continue;
           pane.appendChild(el('h3', { text: nation }));
+          if (nation === PK.OLD_GROUP) pane.appendChild(el('p', { class: 'dim', text: PK.OLD_NOTE }));
           for (const id of ids) {
             const H = PK.HEROES[id], state = Save.heroState(id);
             pane.appendChild(el('div', { class: 'hb-skill cx-hero' }, R.icon('hero', id, 40),
@@ -463,7 +478,9 @@
           li('목표', '적이 길 끝에 닿지 못하게 막습니다. 생명이 0이 되면 집니다.'),
           li('탑 짓기', '빈 터(＋)를 눌러 탑을 고릅니다. 지은 탑을 누르면 강화하거나 팔 수 있습니다. 싸움을 시작하기 전에는 팔아도 골드를 모두 돌려받습니다.'),
           li('피해 종류', '화살과 돌은 「갑옷」에 막히고, 법사의 법술은 「법술 저항」에 막힙니다. 은색 굵은 테두리는 갑옷, 하늘색 점선 테두리는 법술 저항입니다.'),
-          li('병영', '군사가 적을 붙잡아 다른 탑이 때릴 시간을 법니다. 모이는 곳을 옮겨 막을 자리를 정하세요. 배와 능창은 막지 못합니다.'),
+          li('병영', '군사가 적을 붙잡아 다른 탑이 때릴 시간을 법니다. 모이는 곳을 옮겨 막을 자리를 정하세요. 배와 능창, 활 쏘는 기병은 막지 못합니다.'),
+          li('특화', '3단계 탑은 한 번 더 강화할 수 있습니다. 탑마다 둘 가운데 하나를 고릅니다. 2장부터 한 판에 하나씩 열립니다.'),
+          li('버티는 싸움', '공산에서는 견훤을 막을 수도 쓰러뜨릴 수도 없습니다. 견훤이 나타난 뒤 정해진 시간을 버티면 이깁니다.'),
           li('호족의 성', '어느 편도 아닌 성입니다. 성을 눌러 예물(골드)을 보내면 바로, 무사를 보내면 조금 뒤에 한편이 됩니다. 한편이 되면 군사가 나와 길을 막고 건설지 둘이 열립니다. 내버려 두면 견훤의 군사가 빼앗고, 그 성에서 적이 더 나옵니다.'),
           li('배', '배는 물길로 옵니다. 나루에 닿으면 타고 있던 군사가 내립니다. 물 위에 있을 때 부수면 아무도 내리지 못합니다.'),
           li('조기 호출', '다음 웨이브를 미리 부르면 보너스 골드를 받고, 주문을 다시 쓸 수 있는 때도 그만큼 당겨집니다.'),

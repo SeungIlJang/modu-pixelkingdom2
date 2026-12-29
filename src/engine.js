@@ -3,11 +3,14 @@
  *   화면·소리는 game.events 를 읽어 처리한다.
  *   시즌 2에서 더한 것: 배(물길을 따라와 나루에서 군사를 내린다), 호족의 성(예물이나 무사로 얻는다),
  *   적장의 마무리(쓰러지는 대신 물러나거나 사로잡힌다 — kill 이벤트의 out).
+ *   2장에서 더한 것: 탑 특화의 장치(화살길 line · 둘레 nova · 불 burn · 힘 빼기 weak · 말 탄 군사와 활 든 군사),
+ *   말 위에서 활 쏘는 적(shoot), 버티는 판(stage.holdout — 적장을 쓰러뜨릴 수 없고, 정해진 시간을 버티면 이긴다).
  */
 (function () {
   const PK = (window.PK = window.PK || {});
   const dist = PK.dist, clamp = PK.clamp;
   const SLOT = [[-13, -7], [13, -7], [0, 11], [-14, 12], [14, 12]];
+  const SLOT2 = [[-13, 0], [13, 0]]; // 말 탄 군사 둘이 설 자리
   const SLOT4 = [[0, -13], [-17, 0], [17, 0], [0, 13]]; // 증원군 넷이 설 자리(마름모 — 두 줄로 세우면 뒷줄이 가려진다)
 
   /* ── 적 ─────────────────────────────────────────────────── */
@@ -25,7 +28,10 @@
       this.bounty = PK.bountyOf(g.stage, typeId);
       this.lifeCost = t.lives || 1;
       this.dead = false; this.leaked = false; this.blockedBy = null;
-      this.slowF = 1; this.slowT = 0; this.stunT = 0; this.dotDps = 0; this.dotT = 0; this.dotSrc = null; this.vulnF = 0; this.vulnT = 0;
+      this.slowF = 1; this.slowT = 0; this.stunT = 0; this.dotDps = 0; this.dotT = 0; this.dotSrc = null; this.dotKind = null; this.vulnF = 0; this.vulnT = 0;
+      this.weakF = 0; this.weakT = 0; // 힘이 빠져 있는 동안(연등) 주는 피해가 준다
+      this.shootT = t.shoot ? 0.6 : 0;
+      this.invuln = !!(g.stage.holdout && t.boss); // 버티는 판의 적장: 쓰러뜨릴 수 없다(탑도 겨누지 않는다)
       this.ab = { heal: t.heal ? t.heal.every : 0, summon: t.summon ? t.summon.every * 0.6 : 0, silence: t.silence ? t.silence.every * 0.5 : 0 };
       this.spawned = 0; this.phaseIdx = 0; this.enraged = false;
       this.boat = !!t.boat; this.landD = this.boat ? PK.waterEnd(g.stage, path.idx) : 0; // 배는 나루(landD)까지만 온다
@@ -41,6 +47,7 @@
         if (this.dead) return;
       }
       if (this.vulnT > 0) this.vulnT -= dt;
+      if (this.weakT > 0) this.weakT -= dt;
       if (t.regen && this.hp < this.hpMax) this.hp = Math.min(this.hpMax, this.hp + t.regen * this.hm * dt);
       if (t.heal) { this.ab.heal -= dt; if (this.ab.heal <= 0) { this.ab.heal = t.heal.every; g.healAura(this); } }
       if (t.summon && this.spawned < (t.summon.max || 99)) {
@@ -57,6 +64,20 @@
       if (t.enrage && !this.enraged && this.hp / this.hpMax <= t.enrage.below) { this.enraged = true; g.ev('enrage', { x: this.x, y: this.y }); }
       if (this.stunT > 0) { this.stunT -= dt; return; }
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slowF = 1; }
+      const weak = this.weakT > 0 ? 1 - this.weakF : 1;
+      // 말 위에서 활 쏘기: 달리면서, 닿는 거리 안의 가장 가까운 군사나 무사를 쏜다
+      if (t.shoot) {
+        this.shootT -= dt;
+        if (this.shootT <= 0) {
+          let tg = null, td = t.shoot.range;
+          for (const u of g.units) { if (u.dead) continue; const dd = dist(this.x, this.y, u.x, u.y); if (dd <= td) { td = dd; tg = u; } }
+          if (tg) {
+            this.shootT = t.shoot.cd;
+            g.damageUnit(tg, g.rand(t.shoot.dmg[0], t.shoot.dmg[1]) * this.dmgMul * weak, this);
+            g.ev('eshot', { x1: this.x, y1: this.y - this.r, x2: tg.x, y2: tg.y - 4 });
+          } else this.shootT = 0.15;
+        }
+      }
       const b = this.blockedBy;
       if (b) {
         if (b.dead) this.blockedBy = null;
@@ -64,7 +85,7 @@
           this.atkT -= dt;
           if (this.atkT <= 0 && this.dmgMax > 0) {
             this.atkT = this.cd;
-            const dmg = g.rand(this.dmgMin, this.dmgMax) * this.dmgMul;
+            const dmg = g.rand(this.dmgMin, this.dmgMax) * this.dmgMul * weak;
             if (this.boss) {
               // 보스는 주변의 병사를 한꺼번에 벤다(병사로 무한정 붙잡아 둘 수 없다)
               for (const u of g.units) if (!u.dead && dist(this.x, this.y, u.x, u.y) <= this.r + 34) g.damageUnit(u, dmg, this);
@@ -111,21 +132,28 @@
       this.s = g.tstat(this.type, this.tier, this.spec);
       this.color = this.spec ? PK.SPECS[this.spec].color : this.T.color;
       if (this.kind !== 'barracks') return;
+      // 특화로 군사의 수가 줄면(기병대는 둘) 남는 군사는 물러난다
+      for (let i = this.s.count; i < this.soldiers.length; i++) { const u = this.soldiers[i]; if (u && !u.dead) { u.dead = true; g.release(u); } }
+      this.soldiers.length = Math.min(this.soldiers.length, this.s.count); this.respT.length = Math.min(this.respT.length, this.s.count);
       for (let i = 0; i < this.s.count; i++) {
         const u = this.soldiers[i];
         if (u && !u.dead) {
           u.hpMax = this.s.hp; u.hp = this.s.hp; u.armor = this.s.armor;
           u.dmgMin = this.s.dmgMin; u.dmgMax = this.s.dmgMax; u.cd = this.s.scd; u.regen = this.s.regen; u.color = this.color; u.lvl = this.level;
+          u.speed = this.s.speed; u.aggro = this.s.aggro; u.ranged = this.s.ranged; u.troop = this.troop();
+          if (first !== true) { const p = this.slotPos(i); u.rally = p; }
         } else if (first) this.spawnSoldier(i);
       }
     }
-    slotPos(i) { const o = SLOT[i % SLOT.length]; return { x: this.rally.x + o[0], y: this.rally.y + o[1] }; }
+    // 군사의 차림: 호족의 성에서 나온 군사 / 특화가 정한 차림(말 탄 군사 · 활 든 군사) / 병영의 군사
+    troop() { return this.castle ? 'hojok' : this.s.troop || 'gunsa'; }
+    slotPos(i) { const o = (this.s.count === 2 ? SLOT2 : SLOT)[i % SLOT.length]; return { x: this.rally.x + o[0], y: this.rally.y + o[1] }; }
     spawnSoldier(i) {
       const s = this.s, p = this.slotPos(i);
       const u = this.g.makeUnit({ kind: 'soldier', x: this.x, y: this.y, rx: p.x, ry: p.y, r: 8, hp: s.hp, armor: s.armor,
-        dmg: [s.dmgMin, s.dmgMax], cd: s.scd, speed: 80, aggro: 62, regen: s.regen, owner: this, color: this.color });
+        dmg: [s.dmgMin, s.dmgMax], cd: s.scd, speed: s.speed, aggro: s.aggro, regen: s.regen, ranged: s.ranged, owner: this, color: this.color });
       u.lvl = this.level;
-      if (this.castle) u.troop = 'hojok';
+      u.troop = this.troop();
       this.soldiers[i] = u;
     }
     setRally(x, y) {
@@ -183,6 +211,8 @@
       this.enemies = []; this.spawnBuf = []; this.towers = []; this.units = []; this.projectiles = []; this.delayed = []; this.events = [];
       this.waveIndex = -1; this.spawnQueue = []; this.phase = 'prep'; this.nextWaveT = 0;
       this.over = false; this.won = false;
+      // 버티는 판: 마지막 웨이브(적장)가 시작되면 holdT 가 줄기 시작하고, 0이 되면 이긴다. 그 전에는 null.
+      this.holdMax = stage.holdout ? stage.holdout.secs : 0; this.holdT = null;
       this.stats = { kills: 0, earned: 0, spent: 0, leaked: 0, bonus: 0, sunk: 0, landed: 0 };
       this.seen = {};
       this.spellScale = PK.spellScale(stage.id);
@@ -210,10 +240,14 @@
       const T = PK.TOWERS[type], b = spec ? PK.SPECS[spec] : T.tiers[tier], m = this.mods[type];
       if (T.kind === 'barracks') {
         return { kind: 'barracks', range: b.range, count: b.count, hp: Math.round(b.hp * m.hp), dmgMin: b.dmg[0] * m.dmg, dmgMax: b.dmg[1] * m.dmg,
-          armor: Math.min(0.85, b.armor + m.armor), scd: b.scd, respawn: b.respawn * m.respawn, regen: b.regen || 0 };
+          armor: Math.min(0.85, b.armor + m.armor), scd: b.scd, respawn: b.respawn * m.respawn, regen: b.regen || 0,
+          speed: b.speed || 80, aggro: b.aggro || 62, troop: b.troop || null,
+          ranged: b.ranged ? { range: b.ranged.range, dmgMin: b.ranged.dmg[0] * m.dmg, dmgMax: b.ranged.dmg[1] * m.dmg, cd: b.ranged.cd, dmgType: 'physical',
+            splash: 0, ps: 520, air: true, proj: 'arrow', fx: null, pierce: 0, crit: null } : null };
       }
       const s = { kind: 'ranged', range: b.range * m.range, dmgMin: b.dmg[0] * m.dmg, dmgMax: b.dmg[1] * m.dmg, cd: b.cd * m.cd, ps: b.ps || 600,
         splash: (b.splash || 0) * (m.splash || 1), instant: !!b.instant, target: b.target || 'first', fx: b.fx || null, chain: b.chain || null,
+        line: b.line || null, nova: !!b.nova,
         air: b.air != null ? b.air : T.air, dmgType: T.dmgType, proj: T.proj, crit: null, pierce: m.pierce || 0 };
       if (b.crit) s.crit = { chance: b.crit.chance + (m.crit || 0), mul: b.crit.mul };
       else if (m.crit) s.crit = { chance: m.crit, mul: 2 };
@@ -454,7 +488,8 @@
       }
       this.spawnQueue.sort((a, b) => a.at - b.at);
       this.phase = 'spawning';
-      this.ev('wave', { n: this.waveIndex + 1, total: this.waves.length, boss: w.theme === 'B', last: this.waveIndex === this.waves.length - 1 });
+      if (this.holdMax && this.waveIndex === this.waves.length - 1) { this.holdT = this.holdMax; this.ev('hold', { secs: this.holdMax }); }
+      this.ev('wave', { n: this.waveIndex + 1, total: this.waves.length, boss: w.theme === 'B' || w.theme === 'H', hold: w.theme === 'H' ? this.holdMax : 0, last: this.waveIndex === this.waves.length - 1 });
     }
     earlyBonus() { return this.phase === 'interval' ? Math.ceil(this.nextWaveT * 1.5) : 0; }
     callWave() {
@@ -504,7 +539,7 @@
     pickTarget(x, y, range, air, mode) {
       let best = null, bv = -1e18;
       for (const e of this.enemies) {
-        if (e.dead || e.leaked || (e.flying && !air)) continue;
+        if (e.dead || e.leaked || e.invuln || (e.flying && !air)) continue;
         if (dist(x, y, e.x, e.y) > range + e.r * 0.5) continue;
         const v = mode === 'strong' ? e.hp : e.d - e.path.total;
         if (v > bv) { bv = v; best = e; }
@@ -516,6 +551,30 @@
       if (s.crit && this.rnd() < s.crit.chance) { dmg *= s.crit.mul; crit = true; }
       const P = { dmg, type: s.dmgType, splash: s.splash, fx: s.fx, src, crit, air: s.air, pierce: s.pierce || 0 };
       const color = src.color;
+      if (s.nova) {
+        // 큰 종: 탑 둘레의 모든 적에게 한꺼번에 닿는다
+        this.splashAt(src.x, src.y, s.range, P, !s.air);
+        this.ev('nova', { x: src.x, y: src.y, r: s.range, color });
+        this.ev('shot', { kind: 'bell' });
+        return;
+      }
+      if (s.instant && s.line) {
+        // 큰 쇠뇌: 과녁 쪽으로 곧게 나아가며, 화살길 위의 적을 앞에서부터 n 명 꿰뚫는다
+        const dx0 = tg.x - src.x, dy0 = tg.y - src.y, L = Math.hypot(dx0, dy0) || 1, ux = dx0 / L, uy = dy0 / L, len = s.range + 40, hits = [];
+        for (const e of this.enemies) {
+          if (e.dead || e.leaked || e.invuln || (e.flying && !s.air)) continue;
+          const dx = e.x - src.x, dy = e.y - src.y, along = dx * ux + dy * uy;
+          if (along < 0 || along > len || Math.abs(dx * uy - dy * ux) > s.line.w + e.r * 0.5) continue;
+          hits.push({ e, along });
+        }
+        hits.sort((a, b) => a.along - b.along);
+        hits.length = Math.min(hits.length, s.line.n);
+        const end = hits.length >= s.line.n ? hits[hits.length - 1].along + 10 : len;
+        for (const h of hits) this.hitEnemy(h.e, P);
+        this.ev('beam', { x1: src.x, y1: src.y - 14, x2: src.x + ux * end, y2: src.y + uy * end, color, crit, thick: true, pts: hits.map((h) => ({ x: h.e.x, y: h.e.y })) });
+        this.ev('shot', { kind: 'ballista' });
+        return;
+      }
       if (s.instant) {
         if (s.chain) {
           const pts = [{ x: src.x, y: src.y - 14 }], hit = [tg];
@@ -546,7 +605,7 @@
       }
     }
     hitEnemy(e, P) {
-      if (e.dead) return;
+      if (e.dead || e.invuln) return;
       this.damage(e, P.dmg, P.type, P.src, false, P.pierce, P.crit);
       if (P.fx && !e.dead) this.applyFx(e, P.fx, P.src);
     }
@@ -563,7 +622,10 @@
         if (e.slowT <= 0 || f < e.slowF) e.slowF = f;
         e.slowT = Math.max(e.slowT, fx.slow.dur);
       }
-      if (fx.poison) { e.dotDps = e.dotT > 0 ? Math.max(e.dotDps, fx.poison.dps) : fx.poison.dps; e.dotT = fx.poison.dur; e.dotSrc = src; }
+      const dot = fx.burn || fx.poison; // 불이 붙거나 독이 퍼진다: 둘 다 시간이 지나며 피해를 준다(겹치지 않고 새로 붙는다)
+      if (dot) { e.dotDps = e.dotT > 0 ? Math.max(e.dotDps, dot.dps) : dot.dps; e.dotT = dot.dur; e.dotSrc = src; e.dotKind = fx.burn ? 'burn' : 'poison'; }
+      // 힘 빼기(연등): 적장에게는 반만 듣는다
+      if (fx.weak) { e.weakF = e.boss ? fx.weak.f * 0.5 : fx.weak.f; e.weakT = fx.weak.dur; }
       if (fx.stun) {
         if (e.boss) { e.slowF = Math.min(e.slowF, 0.6); e.slowT = Math.max(e.slowT, fx.stun); }
         else e.stunT = Math.max(e.stunT, fx.stun);
@@ -571,7 +633,7 @@
       if (fx.vuln) { e.vulnF = fx.vuln.f; e.vulnT = fx.vuln.dur; }
     }
     damage(e, amount, type, src, silent, pierce, crit) {
-      if (e.dead) return 0;
+      if (e.dead || e.invuln) return 0;
       let d = amount;
       if (type === 'physical') d *= 1 - e.armor;
       else if (type === 'magic') d *= 1 - e.mr * (1 - (pierce || 0));
@@ -754,11 +816,15 @@
       this.projectiles = this.projectiles.filter((p) => !p.dead);
       this.units = this.units.filter((u) => !u.dead || u.kind === 'hero');
 
+      if (this.holdT != null) {
+        this.holdT -= dt;
+        if (this.holdT <= 0) { this.holdT = 0; this.end(true); return; }
+      }
       if (this.phase === 'final' && this.enemies.length === 0 && !this.spawnQueue.length) this.end(true);
     }
     end(won) {
       this.over = true; this.won = won;
-      this.ev('end', { won });
+      this.ev('end', { won, hold: this.holdT != null });
     }
     stars() { return this.won ? PK.starsFor(this.lives, this.livesMax) : 0; }
   }
