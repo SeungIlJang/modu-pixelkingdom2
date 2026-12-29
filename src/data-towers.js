@@ -13,7 +13,7 @@
   PK.TOWERS = {
     arrow: {
       name: '궁수탑', color: '#4aa3ff', kind: 'ranged', dmgType: 'physical', air: true, proj: 'arrow',
-      desc: '빠르게 쏜다. 공중 공격 가능. 갑옷에는 약하다.',
+      desc: '빠르게 쏜다. 갑옷 입은 적에게는 약하다.',
       tiers: [
         { cost: 75, range: 130, dmg: [4, 7], cd: 0.8, ps: 520 },
         { cost: 115, range: 145, dmg: [9, 14], cd: 0.7, ps: 560 },
@@ -43,7 +43,7 @@
     },
     bomb: {
       name: '투석기', color: '#f0923e', kind: 'ranged', dmgType: 'physical', air: false, proj: 'shell',
-      desc: '큰 돌을 던져 넓은 범위에 피해. 공중은 못 맞힌다.',
+      desc: '큰 돌을 던져 여럿을 한꺼번에 때린다. 느리다.',
       tiers: [
         { cost: 130, range: 140, dmg: [8, 15], cd: 3.0, ps: 330, splash: 55 },
         { cost: 180, range: 150, dmg: [20, 36], cd: 3.0, ps: 340, splash: 60 },

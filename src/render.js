@@ -520,7 +520,7 @@
       c.fillStyle = '#fff'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText('Lv' + u.level, u.x, top - 17);
       return;
     }
-    // 군사는 색이 아니라 차림으로 가른다: 병영의 군사(둥근 투구 · 칼) / 호족의 성에서 나온 군사(챙 넓은 갓 · 창 · 둥근 방패) / 증원군(점선 테)
+    // 군사는 색이 아니라 차림으로 가른다: 병영의 군사(둥근 투구 · 칼) / 호족의 성에서 나온 군사(상투 · 창 · 둥근 방패) / 증원군(점선 테)
     if (spr) drawSprite(c, spr, x, y + r * 0.9, face);
     else {
       const col = u.color, dark = shade(col, -60);
@@ -530,7 +530,7 @@
       c.stroke(); c.setLineDash([]);
       c.fillStyle = '#f0d9b0'; c.beginPath(); c.arc(x, y - r * 0.55, r * 0.52, 0, TAU); c.fill();
       if (troop === 'hojok') {
-        c.fillStyle = '#d9c9a0'; c.beginPath(); c.moveTo(x - r * 1.05, y - r * 0.6); c.lineTo(x, y - r * 1.45); c.lineTo(x + r * 1.05, y - r * 0.6); c.closePath(); c.fill(); c.strokeStyle = '#8a7a52'; c.lineWidth = 1; c.stroke();
+        c.fillStyle = '#3a2e22'; c.beginPath(); c.arc(x, y - r * 0.72, r * 0.5, Math.PI, 0); c.fill(); c.beginPath(); c.arc(x, y - r * 1.22, r * 0.22, 0, TAU); c.fill();
         c.save(); c.translate(x + face * r * 0.85, y + 1); c.rotate(face * (0.1 + sw * 0.6)); c.strokeStyle = '#8a5f34'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, r * 0.9); c.lineTo(0, -r * 1.5); c.stroke();
         c.fillStyle = '#eef3f8'; tri(c, -r * 0.18, -r * 1.45, r * 0.18, -r * 1.45, 0, -r * 1.9); c.restore();
         c.fillStyle = '#8a6a3a'; c.beginPath(); c.arc(x - face * r * 0.4, y + r * 0.35, r * 0.48, 0, TAU); c.fill(); c.strokeStyle = '#eef3f8'; c.lineWidth = 1; c.stroke();
