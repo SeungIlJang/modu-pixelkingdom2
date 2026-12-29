@@ -671,11 +671,14 @@
 
   /* ── 호족의 성 ─────────────────────────────────────────────
    * 편은 색만이 아니라 깃발의 모양과 성문으로도 가른다.
-   *   어느 편도 아님 = 깃발 없는 빈 깃대, 빗장 하나 / 한편 = 세모 깃발, 열린 문 / 견훤 편 = 두 갈래로 갈라진 깃발, 빗장 둘 */
+   *   어느 편도 아님 = 깃발 없는 빈 깃대, 빗장 하나 / 한편 = 세모 깃발, 열린 문 / 견훤 편 = 두 갈래로 갈라진 깃발, 빗장 둘
+   * 그림(castlePx)이 있으면 그것을 쓴다. */
   function drawCastle(c, o, time, icon) {
     const x = o.x, y = o.y, side = o.side;
     const STONE = '#8d939c', STONE_D = '#565d67', STONE_L = '#aab1ba';
     if (!icon) shadow(c, x, y + 19, 32);
+    const spr = sprite('castlePx', side);
+    if (spr) { drawSprite(c, spr, x, y + 19, 1); return; }
     c.fillStyle = STONE; rrect(c, x - 27, y - 10, 54, 28, 3); c.fill(); c.strokeStyle = STONE_D; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = STONE_L; for (const q of [-2, -1, 0, 1, 2]) c.fillRect(x + q * 11 - 4, y - 16, 8, 7);
     c.fillStyle = STONE_L; c.fillRect(x - 10, y - 26, 20, 17); c.strokeStyle = STONE_D; c.lineWidth = 1.2; c.strokeRect(x - 10, y - 26, 20, 17);

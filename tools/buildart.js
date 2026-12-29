@@ -5,7 +5,8 @@
  *
  *   design/*-design.txt 한 파일 안에는 아래 같은 덩어리가 하나 이상 들어 있다(맨 바깥 중괄호 없음).
  *     enemyPx:{ footman:{ px:1, pal:{ o:'#141019', ... }, rows:[ "....", ... ] }, ... }
- *   표는 셋이다: enemyPx(적) · towerPx(탑) · unitPx(군사와 무사).
+ *   표는 넷이다: enemyPx(적) · towerPx(탑) · unitPx(군사와 무사) · castlePx(호족의 성, 편마다 하나).
+ *   아직 만들지 않은 장의 그림도 planned.js 에 이름이 있으면 미리 받아 둔다.
  *   그림이 들어온 캐릭터만 그림으로 바뀌고, 나머지는 그대로 도형으로 그려진다.
  *   형식이 어긋난 그림이 하나라도 있으면 아무것도 쓰지 않고 멈춘다.
  *   다 쓰고 나면 index.html 의 art.js 주소 꼬리표(?v=)도 바꿔서, 새로 고침만 해도 새 그림이 보이게 한다.
@@ -19,18 +20,26 @@ const ROOT = path.join(__dirname, '..');
 for (const f of ['util', 'data-enemies', 'data-towers', 'data-meta']) require(path.join(ROOT, 'src', f + '.js'));
 const PK = global.PK;
 
+const PLANNED = require('./planned.js');
 const KNOWN = {
   enemyPx: Object.keys(PK.ENEMIES),
   towerPx: PK.TOWER_ORDER.concat(Object.keys(PK.SPECS)),
   unitPx: ['gunsa', 'hojok', 'reinf', 'rider', 'archer'].concat(PK.HERO_ORDER),
+  castlePx: ['neutral', 'ally', 'enemy'],
 };
+// 아직 게임에 없는 이름(그 장을 만들 때부터 나온다)
+const LATER = {
+  enemyPx: Object.keys(PLANNED.enemies).filter((id) => !PK.ENEMIES[id]),
+  unitPx: Object.keys(PLANNED.heroes).filter((id) => !PK.HEROES[id]),
+};
+const later = (tbl) => LATER[tbl] || [];
 
 const DESIGN = path.join(ROOT, 'design');
 const files = fs.existsSync(DESIGN)
   ? fs.readdirSync(DESIGN).filter((f) => /-design\.txt$/.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
   : [];
 
-const art = { enemyPx: {}, towerPx: {}, unitPx: {} };
+const art = { enemyPx: {}, towerPx: {}, unitPx: {}, castlePx: {} };
 const errors = [];
 for (const f of files) {
   let data;
@@ -39,10 +48,10 @@ for (const f of files) {
     data = vm.runInNewContext('({' + text + '})', Object.create(null), { timeout: 2000 });
   } catch (e) { errors.push(f + ': 읽을 수 없습니다 — ' + e.message); continue; }
   for (const tbl of Object.keys(data)) {
-    if (!KNOWN[tbl]) { errors.push(f + ': 모르는 표 ' + tbl + ' (enemyPx · towerPx · unitPx 만 씁니다)'); continue; }
+    if (!KNOWN[tbl]) { errors.push(f + ': 모르는 표 ' + tbl + ' (enemyPx · towerPx · unitPx · castlePx 만 씁니다)'); continue; }
     for (const id of Object.keys(data[tbl])) {
       const at = f + ' ' + tbl + '.' + id, a = data[tbl][id];
-      if (KNOWN[tbl].indexOf(id) < 0) { errors.push(at + ': 게임에 없는 이름입니다'); continue; }
+      if (KNOWN[tbl].indexOf(id) < 0 && later(tbl).indexOf(id) < 0) { errors.push(at + ': 게임에 없는 이름입니다'); continue; }
       if (art[tbl][id]) { errors.push(at + ': 다른 파일에 같은 이름이 또 있습니다'); continue; }
       const bad = check(a);
       if (bad) { errors.push(at + ': ' + bad); continue; }
@@ -98,9 +107,11 @@ console.log('읽은 파일 ' + files.length + '개 → src/art.js (' + out.lengt
 // 적장으로 서는 무사는 unitPx 의 무사 그림을 두 배로 키워 쓰므로 enemyPx 에 따로 그릴 필요가 없다(따로 그리면 그것을 쓴다).
 const warlords = KNOWN.enemyPx.filter((id) => PK.ENEMIES[id].fig && !art.enemyPx[id]);
 for (const tbl of Object.keys(KNOWN)) {
-  const need = tbl === 'enemyPx' ? KNOWN[tbl].filter((id) => warlords.indexOf(id) < 0) : KNOWN[tbl];
+  // px 가 있는 적은 다른 적의 그림을 함께 쓴다
+  const need = tbl === 'enemyPx' ? KNOWN[tbl].filter((id) => warlords.indexOf(id) < 0 && !PK.ENEMIES[id].px) : KNOWN[tbl];
   const missing = need.filter((id) => !art[tbl][id]);
   console.log(' ' + tbl + ': 그림 ' + (need.length - missing.length) + ' / ' + need.length + (missing.length ? ' · 아직 도형: ' + missing.join(', ') : ''));
+  if (later(tbl).length) console.log('   뒤에 나올 것: 그림 ' + later(tbl).filter((id) => art[tbl][id]).length + ' / ' + later(tbl).length + ' (' + later(tbl).join(', ') + ')');
 }
 if (warlords.length) {
   const bare = warlords.filter((id) => !art.unitPx[PK.ENEMIES[id].fig]);
