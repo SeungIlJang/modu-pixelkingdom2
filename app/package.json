@@ -1,0 +1,26 @@
+{
+  "name": "pixel-kingdom2-app",
+  "version": "0.1.0",
+  "launcherName": "모두의픽국2",
+  "private": true,
+  "description": "모두의 픽셀왕국2-고려건국 — Capacitor Android 래퍼 (OTA: 앱은 사이트를 읽어 온다)",
+  "scripts": {
+    "www": "node tools/make-www.js",
+    "setup": "node tools/setup-android.js",
+    "sync": "node tools/make-www.js && cap sync android",
+    "open": "cap open android",
+    "apk": "npm run sync && node tools/gradle.js assembleDebug --console=plain && node tools/name-apk.js",
+    "apk:name": "node tools/name-apk.js",
+    "aab": "npm run sync && node tools/gradle.js bundleRelease --console=plain"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.3",
+    "@capacitor/core": "^8.5.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.5.3"
+  },
+  "config": {
+    "apkName": "pixelkingdom2"
+  }
+}

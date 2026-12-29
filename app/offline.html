@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>모두의 픽셀왕국2-고려건국</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #10151d; color: #e8eef6;
+    font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+  h1 { margin: 0; font-size: 26px; font-weight: 800; }
+  h1 b { color: #f4c430; }
+  p { margin: 0; line-height: 1.6; font-size: 15px; }
+  .dim { color: #9aa8ba; font-size: 13px; }
+  button { font: inherit; font-weight: 700; color: #10151d; background: #f4c430; border: 0; border-radius: 12px; padding: 12px 28px; margin-top: 6px; }
+  button:active { transform: translateY(1px); }
+</style>
+</head>
+<body>
+<main>
+  <h1>모두의 <b>픽셀왕국2</b>-고려건국</h1>
+  <p>게임을 불러오지 못했습니다.<br>인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p>
+  <button id="retry" type="button">다시 시도</button>
+  <p class="dim">한 번 불러온 뒤에는 인터넷이 없어도 열립니다.</p>
+</main>
+<script>
+  // 앱이 읽어 오는 주소. tools/make-www.js 가 capacitor.config.json 의 server.url 을 넣는다.
+  var SITE = '__OTA_URL__';
+  function go() { location.replace(SITE); }
+  document.getElementById('retry').addEventListener('click', go);
+  window.addEventListener('online', go);
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+enemyPx: {
+  tscout: {
+    pal: { o: '#141019', s: '#f0d9b0', h: '#d9914a', t: '#c8553d', y: '#e9c84a' },
+    rows: [
+      "...oo...........",
+      "..oyyo..........",
+      ".oyyyo.oooo.....",
+      "oyyyyosssso.....",
+      ".oyyyossoso.....",
+      "..oyyossssoooo..",
+      "...oyooooohhhho.",
+      "..ooyotttohhoho.",
+      ".ohoyotttohhhho.",
+      ".ohoyoooohoooo..",
+      ".ohhohhhhhhhho..",
+      "..oooooooooooo..",
+      "..ohoohoohooho..",
+      "...o..o..o..o..."
+    ]
+  },
+  tarmored: {
+    pal: { o: '#141019', s: '#f0d9b0', i: '#c3cbd6', t: '#c8553d' },
+    rows: [
+      "....ooo.....",
+      "...ottto....",
+      "...ottto....",
+      "...oooo.....",
+      "..oiiiio....",
+      "..oooooo....",
+      "..ossoso....",
+      "..ossoooooo.",
+      ".ooooiiiiiio",
+      "oiiioiiiiiio",
+      ".oooooooooo.",
+      "..oio.oio...",
+      "..oio.oio...",
+      "...o...o...."
+    ]
+  },
+  pavise: {
+    pal: { o: '#141019', s: '#f0d9b0', i: '#c3cbd6', t: '#c8553d' },
+    rows: [
+      "..............",
+      "...oooooo.....",
+      "..osssssso....",
+      "..osssssso....",
+      "..ossssoso....",
+      "..osssssso....",
+      "...oooooooooo.",
+      "..otoiiiiiiiio",
+      "..otoiiiiiiiio",
+      "..otoiiiiiiiio",
+      "..otoiiiiiiiio",
+      "..otoiiiiiiiio",
+      "...ooiiiiiiiio",
+      "...ooiiiiiiiio",
+      "...ooiiiiiiiio",
+      "....ooooooooo."
+    ]
+  },
+  modao: {
+    pal: { o: '#141019', s: '#f0d9b0', i: '#c3cbd6', t: '#c8553d' },
+    rows: [
+      "...............oo.",
+      ".............ooiio",
+      "............oiiiio",
+      "............oiiiio",
+      "............oiiiio",
+      "...oooooooo.oiiiio",
+      "..ossssssssooiiiio",
+      "..ossssssssooiiiio",
+      "..ossssssosooiiiio",
+      "..ossssssssooiiiio",
+      "..ossssssssooiiiio",
+      "..oooooooooo.oooo.",
+      ".ottttttttttooio..",
+      ".ottttttttttooio..",
+      ".ottttttttttooio..",
+      ".ottttttttttooio..",
+      ".ottttttttttooio..",
+      ".ottttttttttooio..",
+      "..oooooooooo.oio..",
+      "....oto.oto..oio..",
+      "....oto.oto...o...",
+      ".....o...o........"
+    ]
+  },
+  charm: {
+    pal: { o: '#141019', s: '#f0d9b0', t: '#c8553d', k: '#f6e9a8' },
+    rows: [
+      "...oooo...",
+      "..osssso..",
+      "..ossoso..",
+      "..osssso..",
+      "..oooooo..",
+      ".otttttto.",
+      ".otttttto.",
+      ".okookooko",
+      ".okookooko",
+      ".okookooko",
+      ".okookooko",
+      "..ooooooo."
+    ]
+  },
+  testudo: {
+    pal: { o: '#141019', i: '#c3cbd6', t: '#c8553d' },
+    rows: [
+      "......oooo......",
+      "....ooiiiioo....",
+      "...oiiiiiiiio...",
+      "..oiiiiiiiiiio..",
+      ".oiiiiiiiiiiiio.",
+      ".oiiiiiiiiiiiio.",
+      "oiiiiiiiiiiiiiio",
+      "oiiiiiiiiiiiiiio",
+      "oiiiiiiiiiiiiiio",
+      ".oooooooooooooo.",
+      ".oto.otooto.oto.",
+      "..o...o..o...o.."
+    ]
+  },
+  straggler: {
+    pal: { o: '#141019', s: '#f0d9b0', t: '#c8553d' },
+    rows: [
+      "..oooo..",
+      ".osssso.",
+      ".ossoso.",
+      "otssssto",
+      "otooooto",
+      "otttttto",
+      ".ottttoo",
+      ".otooto.",
+      ".otooto.",
+      "..o..o.."
+    ]
+  },
+  assassin: {
+    pal: { o: '#141019', w: '#f1ead8', v: '#6b6787' },
+    rows: [
+      "......o.....",
+      ".....ovo....",
+      "....ovvo....",
+      "....ovvo....",
+      "...ovvvvo...",
+      "...ovwvwo...",
+      "...ovvvvo...",
+      "..ovvvvvvo..",
+      "..ovvvvvvo..",
+      "..ovvvvvvo..",
+      ".ovvvvvvvvo.",
+      ".ovvvvvvvvo.",
+      ".ovvvvvvvvo.",
+      "ovvvovvvovvo",
+      ".ovo.ovoovo.",
+      "..o...o..o.."
+    ]
+  },
+  firebird: {
+    pal: { o: '#141019', t: '#c8553d', f: '#ff8a2a', z: '#ffe08a' },
+    rows: [
+      "......o....",
+      ".....otoo..",
+      ".....ottto.",
+      ".oooottttto",
+      "ozffotttoto",
+      "ozffottttto",
+      ".ooooottto.",
+      "......ooo.."
+    ]
+  }
+}

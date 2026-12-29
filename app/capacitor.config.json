@@ -1,0 +1,20 @@
+{
+  "appId": "com.moduseries.pixelkingdom2",
+  "appName": "모두의 픽셀왕국2-고려건국",
+  "webDir": "www",
+  "server": {
+    "url": "https://seungiljang.github.io/games/pixelkingdom2/",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#10151d"
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
