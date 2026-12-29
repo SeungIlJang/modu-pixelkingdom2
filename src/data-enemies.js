@@ -1,5 +1,5 @@
 /*
- * data-enemies.js — 적 편성: 첫 판 당나라군(698) · 1장 도적, 후백제군, 수군, 바다 도적, 반란군(901~918) · 2장 견훤의 군대(920~927)
+ * data-enemies.js — 적 편성: 첫 판 당나라군(698) · 1장 도적, 후백제군, 수군, 바다 도적, 반란군(901~918) · 2장과 3장 견훤의 군대(920~934)
  *   (전부 도형. 색이 아니라 "몸 모양 + 표식"으로 구분된다. 색은 어느 무리인지 알리는 데만 쓴다)
  *   있던 사람만 적장으로 세운다(SEASON2-PLAN.md 「역사에 맞추는 원칙」). 병사는 이름 없는 군사다.
  *   shape: 몸 모양 / feat: 덧붙는 표식(창·투구·돛·깃발 등)
@@ -7,11 +7,14 @@
  *   새 재주(시즌 2):
  *     boat  : 배. 물길로 와서 뭍(나루)에 닿으면 carry 의 군사를 내려놓는다. 물 위에서 부서지면 아무도 내리지 못한다. 병사로 막을 수 없다.
  *     siege : 성을 치는 군사. 길을 오다 어느 편도 아닌 호족의 성에 닿으면 성으로 들어가 성의 「버티는 힘」을 깎는다.
+ *     summon.type 이 배면(상귀) 적장 곁이 아니라 물길의 들머리에서 배가 온다.
  *     shoot : 말 위에서 활을 쏜다. 붙어 싸우지 않고 달리면서, 닿는 거리 안의 군사와 무사를 쏜다 { range, dmg, cd }. 군사로 막을 수 없다.
  *   시즌 1에서 물려받은 재주: heal 둘레의 적을 낫게 한다 · summon 걸어오면서 적을 불러 모은다 · silence 가까운 탑을 잠시 멈춘다 ·
  *     frostAura 가까운 탑을 늦춘다 · enrage 체력이 줄면 빨라진다
  *   적장의 마무리(out): 쓰러지는 대신 실제 기록대로 물러나거나 사로잡힌다.
  *     kind: retreat 물러난다 · captured 사로잡힌다 · caught 달아나다 붙잡힌다 / say: 싸움터에 뜨는 글 / title: 결과 창의 제목
+ *   px: 그림을 함께 쓰는 적(3장의 견훤은 2장의 견훤과 같은 그림을 쓴다). 없으면 제 이름의 그림을 쓴다.
+ *   hidden: 도감과 「새로운 적」 알림에 나오지 않는다(다른 적이 흩어지며 나오는 군사)
  *   같은 뼈대를 다른 무리가 쓸 때는 twin() 으로 수치를 그대로 물려받는다.
  *   → 웨이브 구성은 수치로만 정해지므로, 이름표를 바꿔도 밸런스가 달라지지 않는다.
  */
@@ -116,6 +119,40 @@
       frostAura: { radius: 150, cdMul: 1.4 }, summon: { type: 'gapsa', n: 1, every: 9, max: 99 }, threat: 420, bounty: 0,
       desc: '후백제를 세운 임금. 왕건의 가장 큰 맞수다. 가까운 탑을 늦추고 갑사를 불러 모은다. 공산에서는 막을 수도 쓰러뜨릴 수도 없다.',
       tip: '견훤은 내버려 두고 다른 적을 막는다. 견훤에게서 먼 탑이 제 힘을 낸다.' },
+
+    /* ── 3장 · 견훤의 군대 (929년 가은현 ~ 934년 운주). 한 판에 하나씩 새로 나온다. 수치의 뼈대는 시즌 1의 거북 방진 · 자객 · 정찰 매, 큰 배만 새로 ── */
+    hwall: { name: '방패 무리', world: 4, shape: 'hexagon', feat: ['plates', 'noface'], color: '#33806a', r: 13,
+      hp: 270, speed: 46, armor: 0.3, dmg: [8, 14], cd: 1.3, gap: 1.6, split: { type: 'hloose', n: 3 },
+      desc: '방패를 맞대고 한 덩어리로 걸어온다. 깨지면 군사 셋으로 흩어진다.', tip: '흩어진 군사까지 잡을 탑을 길 뒤쪽에도 둔다.' },
+    hloose: { name: '흩어진 군사', world: 4, shape: 'tri', feat: ['shield'], color: '#5fae90', r: 7, hidden: true,
+      hp: 60, speed: 84, dmg: [2, 4], cd: 0.9, gap: 0.4,
+      desc: '방패 무리가 깨져 흩어진 군사. 빠르다.', tip: '놓치지 않게 길 뒤쪽에도 탑을 둔다.' },
+    hsneak: { name: '숨어드는 군사', world: 4, shape: 'ghost', feat: [], color: '#5b7a86', r: 11, unblockable: true,
+      hp: 200, speed: 58, mr: 0.3, gap: 1.0,
+      desc: '두건을 뒤집어쓰고 군사들 사이를 빠져나간다.', tip: '군사로는 못 막는다. 궁수탑과 투석기로 잡는다.' },
+    bigship: { name: '큰 싸움배', world: 4, shape: 'boat', feat: ['twosails', 'noface'], color: '#6a4c30', r: 22, boat: true, unblockable: true,
+      hp: 340, speed: 25, armor: 0.2, gap: 4.5, carry: { type: 'marine', n: 5 },
+      desc: '돛이 둘 달린 큰 배. 느리지만 튼튼하다. 나루에 닿으면 수군 다섯이 내린다.', tip: '물가에 탑을 모아 세워 물 위에서 부순다.' },
+    hhawk: { name: '길들인 매', world: 4, shape: 'diamond', feat: ['wings', 'beak'], color: '#9a7b56', r: 9, flying: true,
+      hp: 60, speed: 84, gap: 0.6,
+      desc: '견훤의 군대가 날려 보낸 매. 하늘을 날아서 군사가 막지 못한다.', tip: '투석기는 맞히지 못한다. 궁수탑과 법사탑으로 잡는다.' },
+
+    /* ── 3장 · 적장 (930년 고창 · 932년 예성강 · 933년 사탄과 자도 · 934년 운주) ── */
+    gyeonhwon2: { name: '견훤', from: '후백제', world: 4, px: 'gyeonhwon', shape: 'diamond', feat: ['crown', 'spear', 'aura'], color: '#1f7a5a', r: 24, boss: true,
+      hp: 4600, speed: 23, armor: 0.35, dmg: [60, 90], cd: 1.2, lives: 99, gap: 5,
+      frostAura: { radius: 150, cdMul: 1.35 }, summon: { type: 'gapsa', n: 1, every: 13, max: 4 }, threat: 460, bounty: 320,
+      out: { kind: 'retreat', say: '견훤이 말을 돌려 물러난다!', title: '견훤을 물리쳤다!' },
+      desc: '후백제의 임금. 가까운 탑을 늦추고 갑사를 불러 모은다. 이번에는 막을 수도 물리칠 수도 있다.', tip: '사거리가 긴 탑으로 멀리서 때린다. 군사와 무사로 붙잡아 둔다.' },
+    sanggwi: { name: '상귀', from: '후백제', world: 4, shape: 'circle', feat: ['crest', 'oar', 'horn'], color: '#2f7f8a', r: 22, boss: true,
+      hp: 4800, speed: 25, armor: 0.25, dmg: [55, 85], cd: 1.2, lives: 99, gap: 5,
+      summon: { type: 'warship', n: 1, every: 9, max: 5 }, threat: 480, bounty: 340,
+      out: { kind: 'retreat', say: '상귀가 배로 돌아가 물러난다!', title: '상귀를 물리쳤다!' },
+      desc: '수군을 이끌고 예성강에 들어온 후백제의 장수. 나팔을 불어 싸움배를 불러 모은다.', tip: '물가의 탑을 남겨 두고, 뭍에서는 군사로 붙잡는다.' },
+    singeom: { name: '신검', from: '후백제', world: 4, shape: 'octagon', feat: ['plume', 'sword', 'ring'], color: '#3a6f86', r: 23, boss: true,
+      hp: 5000, speed: 25, armor: 0.3, dmg: [60, 95], cd: 1.1, lives: 99, gap: 5,
+      heal: { every: 4, radius: 120, amount: 40 }, enrage: { below: 0.35, speed: 1.45 }, threat: 520, bounty: 360,
+      out: { kind: 'retreat', say: '신검이 달아난다!', title: '신검을 물리쳤다!' },
+      desc: '견훤의 맏아들. 둘레의 군사를 북돋아 다친 곳을 낫게 하고, 힘이 빠지면 거세게 몰아친다.', tip: '둘레의 군사부터 잡는다. 불화살 비는 막판을 위해 아껴 둔다.' },
   });
 
   // 같은 뼈대를 다른 무리가 쓸 때: 수치는 그대로, 이름·모습만 다르다

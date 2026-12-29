@@ -7,7 +7,7 @@
   const U = PK.UI, el = U.el, $ = U.$, R = PK.Render, A = PK.audio, Save = PK.Save;
 
   const TRAIT = { arrow: '빠르게 쏜다', barracks: '군사 셋이 길을 막는다', mage: '갑옷을 무시한다', bomb: '넓게 친다' };
-  const THEME = { m: '여느 공격', r: '빠른 적이 온다', t: '튼튼한 적이 온다', s: '떼로 몰려온다', F: '총공격', B: '적장이 온다!', H: '견훤이 온다. 버텨라!' };
+  const THEME = { m: '여느 공격', r: '빠른 적이 온다', t: '튼튼한 적이 온다', s: '떼로 몰려온다', a: '하늘에서도 온다', F: '총공격', B: '적장이 온다!', H: '견훤이 온다. 버텨라!' };
   const SKILL_KEYS = ['Q', 'W'];
   const TIPS = {
     build: '＋ 표시가 있는 빈 터를 눌러 탑을 지어 보세요. 처음에는 궁수탑을 추천합니다.',
@@ -20,6 +20,8 @@
     pause: '일시정지(❚❚) 중에도 탑을 짓고 강화할 수 있습니다. 급할 때는 멈추고 생각하세요.',
     castle: '길 옆에 호족의 성이 있습니다. 성을 눌러서 예물(골드)을 보내거나 무사를 보내, 견훤의 군사가 오기 전에 한편으로 만드세요.',
     boat: '물길로 배가 옵니다. 배가 나루에 닿으면 군사가 내립니다. 물가의 건설지에 탑을 세워, 물 위에 있을 때 부수세요.',
+    friend: '이 고을의 성은 처음부터 한편입니다. 성의 군사가 길을 막고, 성에 딸린 건설지 둘도 바로 쓸 수 있습니다.',
+    turn: '왕건의 새 기술 「귀순」을 쓸 수 있습니다. 왕건 둘레에서 흰 깃발이 뜬 적은 힘이 빠진 적입니다. 그때 쓰면 잠시 한편이 됩니다.',
   };
   const SIDE = { neutral: '어느 편도 아님', ally: '한편', enemy: '견훤 편' };
 
@@ -140,8 +142,11 @@
       case 'rally': R.ring(e.x, e.y, 18, e.hero ? '#ffffff' : '#6bd38a', 0.35, 2); break;
       case 'skill':
         R.ring(e.x, e.y, e.r, e.color, 0.5, 4, true); R.burst(e.x, e.y, e.color, { n: 20, speed: 150, life: 0.5 });
+        if (e.turned) R.float(e.x, e.y - 44, e.turned + '명이 한편이 되었다!', '#cfe8ff', 14, 1.4);
         A.play(e.id); if (SHAKE_SKILLS.indexOf(e.id) >= 0) R.shake(5);
         break;
+      // 귀순: 적 병사가 창을 돌렸다
+      case 'turned': R.ring(e.x, e.y, 26, '#9fd0ff', 0.5, 3); R.burst(e.x, e.y - 6, '#9fd0ff', { n: 10, speed: 70, life: 0.5 }); break;
       case 'meteorCast': R.beam([{ x: e.x + 150, y: e.y - 420 }, { x: e.x, y: e.y }], '#ffb36b', 0.55, 7); R.ring(e.x, e.y, e.r, '#ff7043', 0.55, 2); A.play('meteorCast'); break;
       case 'meteor':
         R.ring(e.x, e.y, e.r, '#ff7043', 0.6, 5, true); R.ring(e.x, e.y, e.r * 1.3, '#ffd9a0', 0.45, 3);
@@ -152,7 +157,7 @@
       case 'bonus': R.float(PK.W / 2, 64, '조기 호출 보너스 +' + e.v, '#ffd23f', 16, 1.5); A.play('bonus'); flash(dom.chipGold, 'gain'); break;
       case 'newEnemy': newEnemy(e.type); break;
       case 'heal': R.ring(e.x, e.y, e.r, '#50e6c8', 0.5, 2); A.play('heal'); break;
-      case 'summon': R.ring(e.x, e.y, e.r, '#b36bff', 0.45, 3); R.burst(e.x, e.y, '#b36bff', { n: 10, speed: 80, life: 0.45 }); A.play('summon'); break;
+      case 'summon': if (e.boat) R.float(e.x, e.y - 34, '배를 부른다!', '#cfe8ff', 13, 1.1); R.ring(e.x, e.y, e.r, '#b36bff', 0.45, 3); R.burst(e.x, e.y, '#b36bff', { n: 10, speed: 80, life: 0.45 }); A.play('summon'); break;
       // 배가 나루에 닿아 군사가 내렸다
       case 'land': R.ring(e.x, e.y, 30, '#cfe8ff', 0.45, 3); R.float(e.x, e.y - 24, '배가 닿았다', '#ffb36b', 12, 1); A.play('summon'); break;
       // 호족의 성
@@ -290,7 +295,9 @@
   function tutorialStart() {
     const sid = stage.id, caps = game.caps;
     if (sid === 1) { if (tip('build')) ui.hintSpot = 0; }
-    else if (game.castles.length && tip('castle')) { /* 호족의 성 안내 */ }
+    else if (game.castles.some((c) => c.side !== 'ally') && tip('castle')) { /* 호족의 성 안내 */ }
+    else if (game.castles.some((c) => c.side === 'ally') && tip('friend')) { /* 처음부터 한편인 성 안내 */ }
+    else if (game.hero && game.hero.skills.some((s) => s.unlocked && s.def.kind === 'turn') && tip('turn')) { /* 귀순 안내 */ }
     else if (stage.water && tip('boat')) { /* 배 안내 */ }
     else if (game.hero && tip('hero')) { /* 무사 안내 */ }
     else if (caps.spells.meteor && tip('meteor')) { /* 불화살 비 안내 */ }
@@ -328,7 +335,7 @@
       dom.heroState = el('span', { class: 'hero-state' });
       const sk = el('div', { class: 'skills' });
       h.skills.forEach((s, i) => {
-        const b = cdButton(s.def.id, s.def.name, SKILL_KEYS[i], H.color, s.unlocked ? null : s.def.todo ? '준비 중' : 'Lv' + s.def.lvl);
+        const b = cdButton(s.def.id, s.def.name, SKILL_KEYS[i], H.color, s.unlocked ? null : 'Lv' + s.def.lvl);
         b.el.addEventListener('click', () => useSkill(i));
         dom.skillBtns.push(b); sk.appendChild(b.el);
       });
@@ -633,9 +640,10 @@
     const s = h.skills[i];
     if (!s) return;
     if (h.dead) { deny('무사가 쓰러져 있습니다'); return; }
-    if (!s.unlocked) { deny(s.def.todo ? '아직 만드는 중인 기술입니다' : '무사 레벨 ' + s.def.lvl + '에 열리는 기술입니다'); return; }
+    if (!s.unlocked) { deny('무사 레벨 ' + s.def.lvl + '에 열리는 기술입니다'); return; }
     if (h.envoy) { deny('성에 가 있는 동안에는 기술을 쓸 수 없습니다'); return; }
     if (s.cdT > 0) { deny(); return; }
+    if (s.def.kind === 'turn' && !game.turnable(s.def).length) { deny('곁에 힘이 빠진 적이 없습니다'); return; }
     if (s.def.kind === 'aoe' && !s.def.self) {
       if (ui.arm && ui.arm.kind === 'skill' && ui.arm.idx === i) { cancel(); return; }
       A.play('ui');

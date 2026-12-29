@@ -93,7 +93,7 @@
   }
   // 적의 그림. 적장은 무사 크기로 그린 그림을 두 배로 키워 쓴다. 적장으로 선 무사는 따로 그린 그림이 없으면 무사 그림을 쓴다.
   function enemySprite(t) {
-    const own = sprite('enemyPx', t.id);
+    const own = sprite('enemyPx', t.px || t.id); // px: 다른 적과 같은 그림을 쓴다(3장의 견훤)
     if (own) return { sp: own, k: t.boss ? 2 : 1 };
     const hero = t.fig && sprite('unitPx', t.fig);
     return hero ? { sp: hero, k: 2 } : null;
@@ -102,12 +102,12 @@
   /* ── 적 ─────────────────────────────────────────────────── */
   // 특징(feat)이 몸통 밖으로 얼마나 튀어나오는지 — 체력 막대 위치와 아이콘 크기를 정할 때 쓴다(반지름의 배수)
   const FEAT_TOP = { hat: 1.35, rider: 1.45, pennon: 1.6, helm: 1.8, plume: 1.9, jar: 1.9, tower: 2.0, banner: 2.4, blade: 1.8, spear: 1.6, cap: 1.9, fur: 1.3, feather: 1.7,
-    hood: 1.25, crest: 1.75, ladder: 1.9, sail: 2.2, tornsail: 1.9, oar: 1.6, sword: 1.5, club: 1.3, band: 1.2, crown: 1.65, greatsword: 2.3 };
+    hood: 1.25, crest: 1.75, ladder: 1.9, sail: 2.2, twosails: 1.9, tornsail: 1.9, horn: 1.2, oar: 1.6, sword: 1.5, club: 1.3, band: 1.2, crown: 1.65, greatsword: 2.3 };
   const FEAT_SIDE = { wings: 2.2, tail: 2.1, flame: 1.7, ram: 1.75, bow: 1.7, daggers: 1.55, spikes: 1.55, aura: 1.75, orbit: 1.7, smoke: 1.75, blade: 1.3, pennon: 1.5,
-    sail: 1.5, tornsail: 1.5, club: 1.4, oar: 1.35, ladder: 1.25, band: 1.5, drum: 1.5, greatsword: 1.35, shield: 1.25 };
+    sail: 1.5, twosails: 1.45, tornsail: 1.5, horn: 1.75, beak: 1.5, club: 1.4, oar: 1.35, ladder: 1.25, band: 1.5, drum: 1.5, greatsword: 1.35, shield: 1.25 };
   function featExtent(t) {
     if (t.fig) return { top: 1.5, side: 1.45 }; // 무사의 모습(drawFigure)이 차지하는 범위
-    let top = 1.2, side = 1.2;
+    let top = t.shape === 'ghost' ? 1.6 : 1.2, side = t.shape === 'ghost' ? 1.45 : 1.2; // 두건 쓴 몸은 위로 솟고 아래가 펄럭인다
     for (const f of t.feat || []) { if (FEAT_TOP[f] > top) top = FEAT_TOP[f]; if (FEAT_SIDE[f] > side) side = FEAT_SIDE[f]; }
     if (side > top && (t.feat.indexOf('spikes') >= 0 || t.feat.indexOf('aura') >= 0)) top = Math.max(top, side);
     return { top, side };
@@ -170,6 +170,14 @@
       const x1 = x - face * r * 1.0, y1 = y + r * 0.9, x2 = x - face * r * 0.2, y2 = y - r * 1.8, ox = face * r * 0.36;
       c.strokeStyle = WOOD; c.lineWidth = Math.max(1.6, r * 0.14); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.moveTo(x1 + ox, y1); c.lineTo(x2 + ox, y2); c.stroke();
       c.lineWidth = Math.max(1.2, r * 0.1); for (const q of [0.18, 0.4, 0.62, 0.84]) { const lx = x1 + (x2 - x1) * q, ly = y1 + (y2 - y1) * q; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + ox, ly); c.stroke(); }
+    }
+    if (has('twosails')) { // 큰 싸움배: 앞뒤로 선 돛대 둘과 네모난 돛 둘
+      for (const s of [-1, 1]) {
+        const mx = x + s * r * 0.58, my = y - r * (s * face > 0 ? 1.55 : 1.8), sway = icon ? 0 : Math.sin(time * 2 + ph + s) * r * 0.03;
+        c.strokeStyle = WOOD; c.lineWidth = Math.max(2, r * 0.1); c.beginPath(); c.moveTo(mx, y + r * 0.1); c.lineTo(mx, my); c.stroke();
+        c.fillStyle = '#efe6cf'; c.beginPath(); c.moveTo(mx - r * 0.46 + sway, my + r * 0.12); c.lineTo(mx + r * 0.46 + sway, my + r * 0.12); c.lineTo(mx + r * 0.4, y - r * 0.45); c.lineTo(mx - r * 0.4, y - r * 0.45); c.closePath(); c.fill();
+        c.strokeStyle = '#8a7f66'; c.lineWidth = 1; c.stroke(); c.beginPath(); c.moveTo(mx - r * 0.43, my + r * 0.6); c.lineTo(mx + r * 0.43, my + r * 0.6); c.stroke();
+      }
     }
     if (has('sail') || has('tornsail')) { // 돛: 싸움배는 네모난 큰 돛, 도적 배는 찢어진 세모 돛
       const torn = has('tornsail'), my = y - r * (torn ? 1.75 : 2.05), sway = icon ? 0 : Math.sin(time * 2 + ph) * r * 0.04;
@@ -281,6 +289,11 @@
     if (has('oar')) { // 노: 끝이 넓적한 긴 막대
       c.strokeStyle = WOOD; c.lineWidth = Math.max(1.5, r * 0.14); c.beginPath(); c.moveTo(x + face * r * 0.15, y + r * 0.9); c.lineTo(x + face * r * 1.0, y - r * 1.0); c.stroke();
       c.fillStyle = '#9a6a35'; c.save(); c.translate(x + face * r * 1.1, y - r * 1.25); c.rotate(face * 0.42); c.beginPath(); c.ellipse(0, 0, r * 0.2, r * 0.42, 0, 0, TAU); c.fill(); c.restore();
+    }
+    if (has('horn')) { // 나팔: 배를 부르는 긴 나팔
+      const hx = x + face * r * 0.35, hy = y + r * 0.2;
+      c.strokeStyle = '#8a6d1a'; c.lineWidth = Math.max(2, r * 0.12); c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + face * r * 0.95, hy - r * 0.2); c.stroke();
+      c.fillStyle = '#e0b23a'; c.beginPath(); c.moveTo(hx + face * r * 0.75, hy - r * 0.22); c.lineTo(hx + face * r * 1.35, hy - r * 0.62); c.lineTo(hx + face * r * 1.35, hy + r * 0.12); c.lineTo(hx + face * r * 0.75, hy - r * 0.08); c.closePath(); c.fill(); c.strokeStyle = '#8a6d1a'; c.lineWidth = 1; c.stroke();
     }
     if (has('spear')) { // 앞으로 비껴 든 창
       c.strokeStyle = WOOD; c.lineWidth = Math.max(1.5, r * 0.13); c.beginPath(); c.moveTo(x + face * r * 0.25, y + r * 0.85); c.lineTo(x + face * r * 0.95, y - r * 1.2); c.stroke();
@@ -594,6 +607,19 @@
     const troop = u.troop || 'gunsa';
     const spr = sprite('unitPx', u.kind === 'hero' ? u.heroId : u.kind === 'reinf' ? 'reinf' : troop);
     const top = spr ? y + r * 0.9 - spr.h : y - r; // 머리 위(체력 막대를 놓는 높이)
+    // 귀순한 병사: 적일 때의 모습 그대로에 하늘색 바닥과 우리 편 세모 깃발을 달아 한편임을 알린다
+    if (u.kind === 'turned') {
+      const L = u.look, ex = L.t.feat || [], es = enemySprite(L.t), foot = y + L.r * 0.95;
+      c.beginPath(); c.ellipse(x, foot - 1, L.r * 1.25, L.r * 0.5, 0, 0, TAU); c.fillStyle = 'rgba(74,163,255,.38)'; c.fill(); c.strokeStyle = '#9fd0ff'; c.lineWidth = 2; c.stroke();
+      if (es) drawSprite(c, es.sp, x, foot, face, es.k); else drawEnemyShape(c, { t: L.t, r: L.r, id: L.id, face, armor: L.armor, mr: L.mr }, x, y, time, icon);
+      const fx0 = x - face * L.r * 0.9, fy = y - L.r * (ex.length ? 2.2 : 1.9);
+      c.strokeStyle = '#e6ebf2'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(fx0, y); c.lineTo(fx0, fy); c.stroke();
+      c.fillStyle = '#4aa3ff'; tri(c, fx0, fy, fx0 - face * 11, fy + 4.5, fx0, fy + 9);
+      if (icon) return;
+      if (u.armorBuff > 0) { c.strokeStyle = 'rgba(110,220,140,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, L.r + 4, 0, TAU); c.stroke(); }
+      hpbar(c, x - L.r, fy - 6, L.r * 2, u.hp / u.hpMax, 3);
+      return;
+    }
     if (u.kind === 'hero') {
       if (u.armorBuff > 0) { c.strokeStyle = 'rgba(110,220,140,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r + 7, 0, TAU); c.stroke(); }
       if (u.haste > 1) { c.strokeStyle = 'rgba(255,230,90,.9)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.beginPath(); c.arc(x, y, r + 7, 0, TAU); c.stroke(); c.setLineDash([]); }
@@ -753,6 +779,11 @@
       shadow(c, x, y + 10 * s, 10 * s);
       c.strokeStyle = '#8a4a2e'; c.lineWidth = 3 * s; c.beginPath(); c.moveTo(x - 2 * s, y + 10 * s); c.quadraticCurveTo(x + 5 * s, y, x - 1 * s, y - 9 * s); c.stroke();
       c.fillStyle = '#2f4a34'; for (const q of [[-7, -9, 9], [5, -13, 8], [-1, -17, 7]]) { c.beginPath(); c.ellipse(x + q[0] * s, y + q[1] * s, q[2] * s, q[2] * 0.5 * s, 0, 0, TAU); c.fill(); }
+    } else if (th.special === 'snowpine') { // 눈을 인 겨울 소나무: 세모 솔잎 두 층 위에 흰 눈
+      shadow(c, x, y + 9 * s, 10 * s);
+      c.fillStyle = '#4a3626'; c.fillRect(x - 1.5 * s, y + 2 * s, 3 * s, 8 * s);
+      c.fillStyle = th.deco[0]; tri(c, x - 10 * s, y + 6 * s, x + 10 * s, y + 6 * s, x, y - 8 * s); c.fillStyle = '#eef4f8'; tri(c, x - 5 * s, y - 1 * s, x + 5 * s, y - 1 * s, x, y - 8 * s);
+      c.fillStyle = th.deco[1]; tri(c, x - 7 * s, y - 4 * s, x + 7 * s, y - 4 * s, x, y - 17 * s); c.fillStyle = '#eef4f8'; tri(c, x - 4 * s, y - 10 * s, x + 4 * s, y - 10 * s, x, y - 17 * s);
     } else if (th.special === 'boat') { // 뭍에 올려 둔 작은 배
       shadow(c, x, y + 7 * s, 14 * s);
       c.fillStyle = '#6b4a2a'; c.beginPath(); c.moveTo(x - 13 * s, y - 2 * s); c.lineTo(x + 14 * s, y - 3 * s); c.lineTo(x + 9 * s, y + 6 * s); c.lineTo(x - 9 * s, y + 6 * s); c.closePath(); c.fill();
@@ -997,6 +1028,14 @@
 
     // 무사: 고른 표시 / 쓰러졌을 때 다시 나올 자리
     const h = g.hero;
+    // 귀순을 쓸 수 있을 때, 돌아설 적(힘이 빠진 병사)의 머리 위에 흰 깃발을 띄운다
+    const turn = h && !h.dead && !h.envoy && h.skills.find((s) => s.unlocked && s.cdT <= 0 && s.def.kind === 'turn');
+    if (turn) for (const e of g.turnable(turn.def)) {
+      const fx0 = e.x + e.r * 0.2, fy = e.y - e.r * 2.3 - 12 + Math.sin(time * 6) * 1.5;
+      c.strokeStyle = '#1c2129'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(fx0, fy + 15); c.lineTo(fx0, fy); c.stroke();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(fx0, fy + 15); c.lineTo(fx0, fy); c.stroke();
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2129'; c.lineWidth = 1; c.beginPath(); c.rect(fx0, fy, 11, 7.5); c.fill(); c.stroke();
+    }
     if (h) {
       if (h.dead) {
         c.globalAlpha = 0.5; c.fillStyle = h.color; starPath(c, h.rally.x, h.rally.y, 12, 5.5, 5, -Math.PI / 2); c.fill(); c.globalAlpha = 1;

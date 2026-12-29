@@ -34,6 +34,7 @@
     cheonmun: [66, 12], songak: [66, 48], cheorwon: [75, 45], naju: [65, 79], wansan: [69, 68], seorabeol: [89, 72],
     sahwajin: [81, 63], aphae: [59, 80], cheonghae: [69, 87], deokjin: [64, 82],
     daeya: [80, 71], gongsan: [86, 65], // 대야성(시즌 1의 지도와 같은 자리) · 공산
+    balhae: [78, 18], gaeun: [80, 60], gochang: [87, 60], yeseong: [64, 47], unju: [66, 60], ungjin: [70, 62], // 옛 발해 땅의 한가운데쯤 · 가은현(문경) · 고창(안동) · 예성강 어귀 · 운주(홍성) · 웅진(공주)
   };
 
   function mapCanvas(cfg, w) {

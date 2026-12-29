@@ -82,8 +82,8 @@
         track));
     }
     // 아직 만들지 않은 장
-    body.appendChild(el('section', { class: 'world locked done-note' }, el('header', null, el('h2', { text: '3장 · 고창' }),
-      el('p', { text: '지금 만들고 있습니다. 공산에서 진 왕건이 고창에서 견훤과 다시 맞섭니다.' }))));
+    body.appendChild(el('section', { class: 'world locked done-note' }, el('header', null, el('h2', { text: '4장 · 일리천' }),
+      el('p', { text: '지금 만들고 있습니다. 견훤이 아들 신검에게 쫓겨나 왕건을 찾아옵니다. 마지막 싸움이 다가옵니다.' }))));
     if (focusEl) setTimeout(() => focusEl.scrollIntoView({ block: 'center', behavior: 'instant' in window ? 'instant' : 'auto' }), 0);
   }
 
@@ -145,7 +145,7 @@
         oldBox.style.display = oldRow.firstChild ? '' : 'none';
         const H = PK.HEROES[pick];
         now.innerHTML = '';
-        now.append(el('b', { text: H.name }), ' ' + H.role + ' · 기술: ' + H.skills.filter((s) => !s.todo).map((s) => s.name).join(', '));
+        now.append(el('b', { text: H.name }), ' ' + H.role + ' · 기술: ' + H.skills.map((s) => s.name).join(', '));
       };
       draw();
       right.append(el('h3', { text: st.hero ? '함께 싸울 무사 (이 판은 ' + PK.HEROES[st.hero].name + '과 함께합니다)' : '함께 싸울 무사' }), row, oldBox, now);
@@ -226,7 +226,7 @@
       const last = res.sid === PK.STAGES.length;
       // 장의 마지막 싸움을 이기고 나갈 때는 그 장을 맺는 이야기를 먼저 들려준다
       const leave = (fn) => () => { const sc = Story.afterClear(res.sid); if (sc) Story.play(sc, fn); else fn(); };
-      // 지금 있는 마지막 판을 처음 이기면, 맺는 이야기 뒤에 「여기까지」 창을 보여 준다(3장부터는 아직 만들지 않았다)
+      // 지금 있는 마지막 판을 처음 이기면, 맺는 이야기 뒤에 「여기까지」 창을 보여 준다(4장은 아직 만들지 않았다)
       if (last && out.first) foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('계속', 'primary big', leave(() => { toMap(); showSoFar(); })));
       else foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('지도', 'ghost', leave(() => toMap())), next ? U.btn('다음 판', 'primary big', leave(() => { toMap(next.id); openBriefing(next.id); })) : null);
     } else {
@@ -249,13 +249,13 @@
   function showSoFar() {
     const d = Save.data;
     A.play('win');
-    U.modal({ title: '2장을 마쳤습니다', cls: 'small ending', closable: false, body: el('div', { class: 'story' },
+    U.modal({ title: '3장을 마쳤습니다', cls: 'small ending', closable: false, body: el('div', { class: 'story' },
       el('div', { class: 'ending-row' }, PK.HERO_ORDER.filter((h) => Save.heroUnlocked(h)).map((h) => R.icon('hero', h, 34))),
-      el('p', { text: '왕건은 공산에서 크게 졌지만 살아서 돌아왔습니다. 길목을 지켜 준 당신 덕분입니다.' }),
+      el('p', { text: '고창에서 견훤을 물리쳤고, 서른 넘는 성이 고려로 돌아섰습니다. 길목을 지켜 준 당신 덕분입니다.' }),
       el('div', { class: 'facts' },
         el('span', null, '모은 별 ', el('b', { text: Save.totalStars() + ' / ' + MAX_STARS() })), el('span', null, '플레이 시간 ', el('b', { text: PK.fmtTime(d.playSec) })),
         el('span', null, '물리친 적 ', el('b', { text: d.stats.kills }))),
-      el('p', { class: 'dim', text: '3장 「고창」은 지금 만들고 있습니다. 그동안 모든 판의 별 3개와 「어려움」 난이도에 도전해 보세요. 지나온 이야기는 지도의 「이야기」에서 다시 볼 수 있습니다.' })),
+      el('p', { class: 'dim', text: '4장 「일리천」은 지금 만들고 있습니다. 그동안 모든 판의 별 3개와 「어려움」 난이도에 도전해 보세요. 지나온 이야기는 지도의 「이야기」에서 다시 볼 수 있습니다.' })),
       buttons: [U.btn('지도로 돌아가기', 'primary', () => { U.closeModal(); renderMap(PK.STAGES.length); })] });
   }
 
@@ -344,9 +344,9 @@
       card.appendChild(el('div', { class: 'facts' }, el('span', null, '체력 ', el('b', { text: Math.round(b.hp * mul) })),
         el('span', null, '피해 ', el('b', { text: Math.round(atk[0] * mul) + '–' + Math.round(atk[1] * mul) })), el('span', null, '방어 ', el('b', { text: Math.round(b.armor * 100) + '%' }))));
       for (const s of H.skills) {
-        const open = !s.todo && lv >= s.lvl;
+        const open = lv >= s.lvl;
         card.appendChild(el('div', { class: 'hb-skill' + (open ? '' : ' locked') }, PK.Stage.glyph(s.id, H.color, 26),
-          el('div', null, el('b', { text: s.name + (open ? '' : s.todo ? '  (준비 중)' : '  (Lv' + s.lvl + '에 열림)') }), el('small', { text: s.desc + (s.todo ? '' : ' · 재사용 ' + s.cd + '초') }))));
+          el('div', null, el('b', { text: s.name + (open ? '' : '  (Lv' + s.lvl + '에 열림)') }), el('small', { text: s.desc + ' · 재사용 ' + s.cd + '초' }))));
       }
       if (H.lord) card.appendChild(el('p', { class: 'unlock' }, el('em', { text: '사람을 얻는다' }), '호족의 성 앞에 서 있어야 하는 시간이 짧습니다.'));
       if (state === 'with' && !PK.STAGES.some((st) => st.hero === id)) {
@@ -389,7 +389,8 @@
     const traits = [];
     if (t.boat) traits.push('배 — 물길로 온다');
     if (t.carry) traits.push('나루에 닿으면 ' + PK.ENEMIES[t.carry.type].name + ' ' + t.carry.n + '명이 내림');
-    if (t.unblockable && !t.boat) traits.push('군사 사이로 빠져나감');
+    if (t.unblockable && !t.boat && !t.flying) traits.push('군사 사이로 빠져나감');
+    if (t.flying) traits.push('하늘을 난다 — 군사와 투석기는 닿지 못함');
     if (t.shoot) traits.push('멀리서 군사와 무사를 쏜다');
     if (t.silence) traits.push('가까운 탑을 잠시 멈춤');
     if (t.frostAura) traits.push('가까운 탑을 늦춤');
@@ -399,7 +400,7 @@
     if (t.split) traits.push('쓰러지면 흩어짐');
     if (t.summon) traits.push(PK.josa(PK.ENEMIES[t.summon.type].name, '을/를') + ' 불러 모음');
     if (t.enrage) traits.push('막판에 빨라짐');
-    const OUT = { retreat: '이 적장은 쓰러지지 않고 물러납니다. 기록에도 겨우 빠져나갔다고 적혀 있습니다.', captured: '이 적장은 쓰러지지 않고 사로잡힙니다.', caught: '이 적장은 달아나다 붙잡힙니다.' };
+    const OUT = { retreat: '이 적장은 쓰러지지 않고 물러납니다. 실제로도 이 싸움에서 살아 돌아갔습니다.', captured: '이 적장은 쓰러지지 않고 사로잡힙니다.', caught: '이 적장은 달아나다 붙잡힙니다.' };
     U.modal({ title: t.name, cls: 'small', body: el('div', { class: 'einfo' },
       el('div', { class: 'einfo-top' }, R.icon('enemy', id, 76), el('div', null, el('p', { class: 'world-tag', text: PK.WORLDS[t.world - 1].name + (t.boss ? ' · 적장' : '') }), el('p', { class: 'lead', text: t.desc }))),
       el('div', { class: 'facts' },
@@ -482,6 +483,7 @@
           li('특화', '3단계 탑은 한 번 더 강화할 수 있습니다. 탑마다 둘 가운데 하나를 고릅니다. 2장부터 한 판에 하나씩 열립니다.'),
           li('버티는 싸움', '공산에서는 견훤을 막을 수도 쓰러뜨릴 수도 없습니다. 견훤이 나타난 뒤 정해진 시간을 버티면 이깁니다.'),
           li('호족의 성', '어느 편도 아닌 성입니다. 성을 눌러 예물(골드)을 보내면 바로, 무사를 보내면 조금 뒤에 한편이 됩니다. 한편이 되면 군사가 나와 길을 막고 건설지 둘이 열립니다. 내버려 두면 견훤의 군사가 빼앗고, 그 성에서 적이 더 나옵니다.'),
+          li('귀순', '왕건의 기술입니다. 왕건 둘레에서 힘이 반 아래로 빠진 적에게는 흰 깃발이 뜹니다. 그때 쓰면 셋까지 잠시 한편이 되어 함께 싸웁니다. 배와 매, 활 쏘는 기병, 숨어드는 군사, 적장은 돌아서지 않습니다.'),
           li('배', '배는 물길로 옵니다. 나루에 닿으면 타고 있던 군사가 내립니다. 물 위에 있을 때 부수면 아무도 내리지 못합니다.'),
           li('조기 호출', '다음 웨이브를 미리 부르면 보너스 골드를 받고, 주문을 다시 쓸 수 있는 때도 그만큼 당겨집니다.'),
           li('별', '생명을 90% 이상 남기면 별 3개, 40% 이상이면 2개입니다. 별로 업그레이드를 삽니다. 난이도와 상관없이 똑같이 받습니다.'),

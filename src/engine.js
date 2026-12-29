@@ -5,6 +5,8 @@
  *   적장의 마무리(쓰러지는 대신 물러나거나 사로잡힌다 — kill 이벤트의 out).
  *   2장에서 더한 것: 탑 특화의 장치(화살길 line · 둘레 nova · 불 burn · 힘 빼기 weak · 말 탄 군사와 활 든 군사),
  *   말 위에서 활 쏘는 적(shoot), 버티는 판(stage.holdout — 적장을 쓰러뜨릴 수 없고, 정해진 시간을 버티면 이긴다).
+ *   3장에서 더한 것: 귀순(왕건의 기술 — 힘이 빠진 적 병사가 잠시 한편이 된다. turnable · turnEnemy),
+ *   처음부터 한편인 성(castles[].side 'ally'), 배를 불러 모으는 적장(상귀 — 배는 물길의 들머리에서 온다).
  */
 (function () {
   const PK = (window.PK = window.PK || {});
@@ -213,13 +215,14 @@
       this.over = false; this.won = false;
       // 버티는 판: 마지막 웨이브(적장)가 시작되면 holdT 가 줄기 시작하고, 0이 되면 이긴다. 그 전에는 null.
       this.holdMax = stage.holdout ? stage.holdout.secs : 0; this.holdT = null;
-      this.stats = { kills: 0, earned: 0, spent: 0, leaked: 0, bonus: 0, sunk: 0, landed: 0 };
+      this.stats = { kills: 0, earned: 0, spent: 0, leaked: 0, bonus: 0, sunk: 0, landed: 0, turned: 0 };
       this.seen = {};
       this.spellScale = PK.spellScale(stage.id);
       this.spells = {};
       for (const id of PK.SPELL_ORDER) this.spells[id] = { id, enabled: !!this.caps.spells[id], cd: PK.SPELLS[id].cd * this.mods.spellCd, cdT: 0 };
       this.hero = null;
       if (this.caps.hero && opts.hero) this.spawnHero(opts.hero.id, opts.hero.level);
+      for (const c of this.castles) if (c.def.side === 'ally') this.castleTurn(c, 'ally', 'start'); // 처음부터 한편인 성
     }
     rand(a, b) { return a + this.rnd() * (b - a); }
     ev(t, o) { if (this.quiet) return; o = o || {}; o.t = t; this.events.push(o); }
@@ -359,7 +362,7 @@
         if (this.hero && this.hero.envoy === c) this.hero.envoy = null;
       }
       this.stats.castle = how;
-      this.ev('castle', { x: c.x, y: c.y, i: c.i, side, how });
+      if (how !== 'start') this.ev('castle', { x: c.x, y: c.y, i: c.i, side, how });
     }
     siegeEnter(e) {
       const c = e.raid;
@@ -399,7 +402,7 @@
         ranged: b.ranged ? { range: b.ranged.range, dmgMin: b.ranged.dmg[0] * m, dmgMax: b.ranged.dmg[1] * m, cd: b.ranged.cd, dmgType: b.ranged.type,
           splash: b.ranged.splash || 0, ps: b.ranged.ps, air: true, proj: b.ranged.type === 'magic' ? 'bolt' : 'arrow', fx: null, pierce: 0, crit: null } : null });
       u.heroId = id; u.level = level; u.respT = 0;
-      u.skills = H.skills.map((sk) => ({ def: sk, cdT: 0, unlocked: !sk.todo && level >= sk.lvl }));
+      u.skills = H.skills.map((sk) => ({ def: sk, cdT: 0, unlocked: level >= sk.lvl }));
       u.envoy = null; // 호족의 성을 설득하러 가 있으면 그 성
       this.hero = u;
       return u;
@@ -445,9 +448,31 @@
       } else if (d.kind === 'haste') {
         h.haste = d.mul; h.buffT = d.dur;
         this.ev('skill', { id: d.id, x: h.x, y: h.y, r: 40, color: h.color });
+      } else if (d.kind === 'turn') {
+        const list = this.turnable(d);
+        if (!list.length) return false; // 곁에 힘이 빠진 적이 없으면 쓰지 않은 것으로 친다
+        for (const e of list) this.turnEnemy(e, d);
+        this.ev('skill', { id: d.id, x: h.x, y: h.y, r: d.radius, color: h.color, turned: list.length });
       }
       s.cdT = d.cd;
       return true;
+    }
+    // 귀순할 적: 무사 둘레에서 힘이 빠진 병사 가운데 튼튼한 차례로 n 명. 적장 · 배 · 하늘의 적 · 붙어 싸우지 않는 적은 빠진다
+    turnable(d) {
+      const h = this.hero;
+      if (!h || h.dead) return [];
+      return this.enemies.filter((e) => !e.dead && !e.leaked && !e.boss && !e.boat && !e.flying && e.dmgMax > 0 &&
+        e.hp <= e.hpMax * d.below && dist(h.x, h.y, e.x, e.y) <= d.radius + e.r * 0.5).sort((a, b) => b.hpMax - a.hpMax || a.id - b.id).slice(0, d.n);
+    }
+    // 적 병사가 창을 돌린다: 적으로는 사라지고(현상금은 받는다), 그 자리에서 제 힘 그대로 잠시 우리 편으로 싸운다
+    turnEnemy(e, d) {
+      e.dead = true;
+      this.gold += e.bounty; this.stats.earned += e.bounty; this.stats.kills++; this.stats.turned++;
+      const u = this.makeUnit({ kind: 'turned', x: e.x, y: e.y, rx: e.x, ry: e.y, r: Math.min(e.r, 12), hp: Math.max(1, Math.round(e.hpMax * d.keep)), armor: e.armor,
+        dmg: [e.dmgMin * e.dmgMul, e.dmgMax * e.dmgMul], cd: e.cd, speed: Math.max(70, e.t.speed), aggro: 70, color: '#9fd0ff', expire: this.time + d.dur });
+      u.lvl = 1; u.face = -e.face;
+      u.look = { t: e.t, r: e.r, id: e.id, armor: e.armor, mr: e.mr }; // 화면은 적일 때의 모습에 우리 깃발을 달아 그린다
+      this.ev('turned', { x: e.x, y: e.y, bounty: e.bounty });
     }
 
     /* 주문 */
@@ -522,6 +547,14 @@
       if (any) this.ev('heal', { x: src.x, y: src.y, r: h.radius });
     }
     summonFrom(src, type, n) {
+      // 배를 부르는 적장: 배는 적장 곁이 아니라 물길의 들머리에서 한 척씩 들어온다
+      const wet = PK.ENEMIES[type].boat ? this.paths.find((p) => PK.waterEnd(this.stage, p.idx)) : null;
+      if (wet) {
+        for (let i = 0; i < n; i++) { this.spawnQueue.push({ at: this.time + i * PK.ENEMIES[type].gap, type, path: wet.idx }); src.spawned++; }
+        this.spawnQueue.sort((a, b) => a.at - b.at);
+        this.ev('summon', { x: src.x, y: src.y, r: src.r + 20, boat: true });
+        return;
+      }
       for (let i = 0; i < n; i++) {
         const d = clamp(src.d + (i - (n - 1) / 2) * 18 - 4, 0, Math.max(0, src.path.total - 6));
         this.spawnEnemy(type, src.path, d);

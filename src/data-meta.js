@@ -18,16 +18,18 @@
     { s: 3, towers: { bomb: 2 }, spells: ['meteor'], note: '투석기 · 불화살 비' },
     { s: 4, towers: { arrow: 3, barracks: 3 }, note: '호족의 성 · 궁수탑 · 병영 3단계' },
     { s: 5, towers: { mage: 3, bomb: 3 }, note: '법사탑 · 투석기 3단계' },
-    // 특화는 2장부터 한 판에 하나씩 연다(SEASON2-BUILD.md 4). 탑마다 하나씩 먼저 열고, 나머지 넷은 3장에서 연다.
+    // 특화는 2장부터 한 판에 하나씩 연다(SEASON2-BUILD.md 4). 탑마다 하나씩 먼저 열고, 나머지 넷은 3장에서 하나씩 연다.
     { s: 8, specs: ['ballista'], note: '특화 「큰 쇠뇌」 · 무사 「유금필」' },
     { s: 9, specs: ['bell'], note: '특화 「큰 종」 · 옛 영웅 「김유신」' },
     { s: 10, specs: ['oil'], note: '특화 「기름 항아리」 · 무사 「박술희」' },
     { s: 11, specs: ['cavalry'], note: '특화 「기병대」' },
     { s: 12, note: '옛 영웅 「계백」' },
-    { s: 14, specs: ['firearrow'], note: '특화 「불화살」' },
+    { s: 14, specs: ['firearrow'], note: '특화 「불화살」 · 무사 「박수경」' },
     { s: 15, specs: ['lantern'], note: '특화 「연등」' },
-    { s: 16, specs: ['volley'], note: '특화 「연달아 던지기」' },
-    { s: 17, specs: ['archers'], note: '특화 「활 든 군사」' },
+    { s: 16, specs: ['volley'], note: '특화 「연달아 던지기」 · 옛 영웅 「연개소문」' },
+    { s: 17, specs: ['archers'], note: '특화 「활 든 군사」 · 무사 「김선평」' },
+    { s: 18, note: '옛 영웅 「을지문덕」' },
+    { s: 19, note: '무사 「대광현」' },
   ];
   PK.stageCaps = function (sid) {
     const c = { towers: { arrow: 0, barracks: 0, mage: 0, bomb: 0 }, specs: {}, spells: {}, hero: false };
@@ -136,10 +138,12 @@
    *   old         : 시즌 1의 옛 영웅. 이야기 밖의 덤이라 「함께하는 때」를 받지 않는다. 수치·기술·그림은 시즌 1 그대로다.
    *   lord        : 사람을 잘 얻는다 — 호족의 성 앞에 서 있어야 하는 시간이 짧다.
    *   from 나라 / rank 왕·장군 / line 한 줄 소개 / role 싸우는 방식 / look 도형으로 그릴 때의 차림
-   *   skills[].id 는 아이콘과 소리의 종류다(여러 무사가 같은 것을 쓴다). todo 는 아직 만들지 않은 기술(잠겨 보인다).
+   *   skills[].id 는 아이콘과 소리의 종류다(여러 무사가 같은 것을 쓴다).
+   *   skills[].kind: aoe 둘레나 가리킨 곳을 친다 · guard 아군을 돌본다 · haste 빨라진다 ·
+   *     turn 귀순(왕건만): radius 안에서 체력이 below 아래로 떨어진 병사를 n 명까지 dur 초 동안 한편으로 만든다. keep 은 그때 되찾는 체력의 몫
    *   왕건의 수치는 밸런스 측정(tools/sim.js)의 기준이라 건드리지 않는다(시즌 1의 김유신과 같다).
    *   startLevel  : 합류할 때의 레벨. 그때쯤의 왕건보다 하나 낮게 둔다(옛 영웅도 같다 — 늦게 열리는데 레벨 1이면 쓸 수가 없다).
-   *   지금은 2장까지 나오는 무사가 있다. 12번 뒤에 오는 무사(박수경…)는 3장을 만들 때 넣는다. */
+   *   지금은 3장까지 나오는 무사가 있다. 견훤과 경순왕은 4장을 만들 때 넣는다. */
   PK.HEROES = {
     /* ── 발해 (첫 판에서만) ── */
     daejoyeong: {
@@ -162,8 +166,8 @@
       skills: [
         { id: 'smash', name: '앞장서기', lvl: 1, cd: 12, kind: 'aoe', self: true, radius: 78, dmg: [45, 70], type: 'physical', stun: 1.0,
           desc: '맨 앞에 나서서 둘레의 적을 치고 1초 멈춰 세운다.' },
-        { id: 'crown', name: '귀순', lvl: 4, cd: 26, kind: 'soon', todo: true,
-          desc: '힘이 빠진 적 병사가 잠시 한편이 된다. (아직 만드는 중입니다)' },
+        { id: 'crown', name: '귀순', lvl: 4, cd: 26, kind: 'turn', radius: 110, below: 0.5, n: 3, dur: 16, keep: 0.5,
+          desc: '힘이 빠진 둘레의 적 병사 셋이 창을 돌려 16초 동안 한편이 된다.' },
       ],
     },
     sungyeom: {
@@ -213,6 +217,45 @@
           desc: '도끼를 내리쳐 둘레의 적을 치고 1.2초 멈춰 세운다.' },
         { id: 'guard', name: '버티기', lvl: 4, cd: 26, kind: 'guard', heal: 0.6, radius: 110, allyHeal: 0.2, armor: 0.35, dur: 8,
           desc: '이를 악물고 버틴다. 자신을 크게 돌보고 8초 동안 방어를 높인다.' },
+      ],
+    },
+    sugyeong: {
+      name: '박수경', from: '고려', rank: '장군', line: '조물성에서 홀로 이긴 장수', role: '가까이서 고르게 싸운다', color: '#7fc7d9', unlockAfter: 13, startLevel: 5,
+      look: { base: 'shield', hand: 'sword', head: 'band' },
+      desc: '세 군대 가운데 혼자 이긴 적이 있는 장수. 치기도 버티기도 고르게 잘한다.',
+      base: { hp: 285, dmg: [16, 23], armor: 0.28, cd: 0.95, speed: 97, aggro: 85 },
+      skills: [
+        { id: 'cleave', name: '홀로 버티기', lvl: 1, cd: 12, kind: 'aoe', self: true, radius: 80, dmg: [70, 100], type: 'physical', slow: { f: 0.55, dur: 2.5 },
+          desc: '에워싼 적을 크게 베고 느리게 한다.' },
+        { id: 'guard', name: '물러서지 않기', lvl: 4, cd: 26, kind: 'guard', heal: 0.5, radius: 120, allyHeal: 0.4, armor: 0.3, dur: 7,
+          desc: '자신과 둘레의 아군을 돌보고 7초 동안 방어를 높인다.' },
+      ],
+    },
+    seonpyeong: {
+      name: '김선평', from: '고려', rank: '성주', line: '고창 사람들을 이끈 성주', role: '아군을 돕는다', color: '#d8b26a', unlockAfter: 16, startLevel: 6,
+      look: { base: 'shield', hand: 'scroll', head: 'hat' },
+      desc: '고창의 성주. 칼솜씨는 여느 장수만 못하지만 고을 사람들과 함께 아군을 크게 돕는다.',
+      base: { hp: 260, dmg: [12, 18], armor: 0.25, cd: 1.0, speed: 94, aggro: 85 },
+      skills: [
+        { id: 'volley', name: '성문 열기', lvl: 1, cd: 14, kind: 'aoe', range: 240, radius: 80, dmg: [85, 125], type: 'physical',
+          desc: '성문이 열리고, 가리킨 곳에 고을 사람들의 화살이 쏟아진다.' },
+        { id: 'guard', name: '고을의 힘', lvl: 4, cd: 28, kind: 'guard', heal: 0.35, radius: 170, allyHeal: 0.6, armor: 0.3, dur: 8,
+          desc: '넓은 곳의 아군을 크게 돌보고 8초 동안 방어를 높인다.' },
+      ],
+    },
+
+    /* ── 발해 사람 (934년 고려로 내려온다) ── */
+    gwanghyeon: {
+      name: '대광현', from: '발해', rank: '세자', line: '사람들을 이끌고 고려로 온 발해의 세자', role: '멀리서 활을 쏜다', color: '#a99be8', unlockAfter: 18, startLevel: 7,
+      look: { base: 'pent', hand: 'bigbow', head: 'feather' },
+      desc: '거란에 나라를 잃고 고려로 온 발해의 세자. 멀리서 활을 쏘고 몸은 약하다.',
+      base: { hp: 195, dmg: [6, 9], armor: 0.05, cd: 1.0, speed: 95, aggro: 34,
+        ranged: { range: 185, dmg: [20, 30], cd: 0.9, type: 'physical', ps: 620 } },
+      skills: [
+        { id: 'focus', name: '발해의 활', lvl: 1, cd: 14, kind: 'aoe', range: 260, radius: 45, dmg: [170, 240], type: 'physical',
+          desc: '가리킨 좁은 곳에 큰 활을 쏜다. 아주 큰 피해를 준다.' },
+        { id: 'volley', name: '연달아 쏘기', lvl: 4, cd: 26, kind: 'haste', mul: 2.2, dur: 6,
+          desc: '6초 동안 활을 아주 빠르게 쏜다.' },
       ],
     },
 
