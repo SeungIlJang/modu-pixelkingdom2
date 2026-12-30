@@ -27,7 +27,7 @@
 | 배포본(`npm run dist`) | 만들어지고 열린다 |
 | 앱 묶음(AAB) | 저장소를 새로 받은 폴더에서 `npm ci` → `npm run setup` → `npm run aab` 로 서명 없이 만들어지는 것까지 확인. 스토어용은 출시 키가 있는 PC에서 만든다 |
 | 개인정보처리방침 | 올렸음(2026-12-30). `https://seungiljang.github.io/games/pixelkingdom2-privacy.html` |
-| 웹에 올리기 | 올렸음(2026-12-30, 버전 1.0.27). 아래 「시즌 1에서 옮겨 온 것」은 아직 올리지 않았다. `https://seungiljang.github.io/games/pixelkingdom2/` |
+| 웹에 올리기 | 올렸음(2026-12-30, 버전 1.0.29. 아래 「시즌 1에서 옮겨 온 것」까지). `https://seungiljang.github.io/games/pixelkingdom2/` |
 | 진짜 휴대폰에서 해 보기 | 아직. 휴대폰 브라우저로 위 주소를 열면 된다 |
 | Play Console 등록 | 아직. 타겟 연령층을 정해야 한다(13세 미만을 넣으면 가족 정책 요건이 붙는다) |
 
