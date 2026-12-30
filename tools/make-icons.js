@@ -15,8 +15,8 @@ const ROOT = path.join(__dirname, '..');
 global.window = global;
 require(path.join(ROOT, 'src', 'art.js'));
 
-const HERO = 'yushin';
-const BG = '#3a2416', HALO = '#6b4423'; // 시즌 1(푸른 바탕)과 헷갈리지 않게 갈색 바탕. 왕건 그림이 오면 HERO 를 바꾼다
+const HERO = 'wanggeon';
+const BG = '#3a2416', HALO = '#6b4423'; // 시즌 1(푸른 바탕)과 헷갈리지 않게 갈색 바탕
 const sp = global.PK.ART.unitPx[HERO];
 if (!sp) throw new Error('무사 그림이 없습니다: ' + HERO + ' (먼저 npm run art)');
 const SW = sp.rows[0].length, SH = sp.rows.length;

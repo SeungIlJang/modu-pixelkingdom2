@@ -28,7 +28,12 @@
       U.btn(has ? '이어하기' : '시작하기', 'primary big', () => showMap(Save.lastOpen())),
       U.btn('도감', 'ghost', () => openCodex()),
       U.btn('설정', 'ghost', () => openSettings()));
-    $('#title-foot').textContent = has ? '모은 별 ' + Save.totalStars() + ' / ' + MAX_STARS() + ' · 플레이 시간 ' + PK.fmtTime(Save.data.playSec) : '모든 그림은 코드로 그린 도형입니다';
+    $('#title-foot').textContent = has ? '모은 별 ' + Save.totalStars() + ' / ' + MAX_STARS() + ' · 플레이 시간 ' + PK.fmtTime(Save.data.playSec) : '첫 판 천문령부터 시작합니다';
+    // 이 판의 버전(index.html 의 PK.RELEASE). 방금 새 판으로 바뀌었으면 그것도 알린다
+    const rel = PK.RELEASE || { label: '' }, ver = $('#title-ver');
+    ver.innerHTML = '';
+    if (rel.updated) ver.append(el('b', { text: '업데이트 완료' }), ' · ');
+    ver.append(rel.label);
     const par = $('#title-parade');
     if (!par.firstChild) {
       const ids = ['tfoot', 'tscout', 'bandit', 'rbandit', 'hfoot', 'hscout', 'harmored', 'sieger', 'marine', 'pirate', 'rebel', 'rrider'];
@@ -198,9 +203,11 @@
       const bosses = PK.stageBosses(st);
       // 적장은 쓰러지지 않고 기록대로 물러나거나 사로잡힌다 — 그 판의 마무리 글을 제목으로 쓴다
       const bossTitle = (b) => { const E = PK.ENEMIES[b]; return E.out ? E.out.title : E.name + ' 격파!'; };
-      body.append(el('h2', { class: 'res-title', text: st.holdout ? '길목을 지켜 냈다!' : bosses.length ? bosses.map(bossTitle).join(' ') : '방어 성공!' }), sw);
+      // 제목 · 별 · 한 줄은 한 묶음이다. 가로 폰에서는 한 줄로 눕혀 아래 소식에 자리를 준다
+      const head = el('div', { class: 'res-head' }, el('h2', { class: 'res-title', text: st.holdout ? '길목을 지켜 냈다!' : bosses.length ? bosses.map(bossTitle).join(' ') : '방어 성공!' }), sw);
+      body.appendChild(head);
       for (let i = 0; i < stars; i++) setTimeout(() => { if (!sw.isConnected) return; sw.children[i].classList.add('on', 'pop'); A.play('star'); }, 450 + i * 380);
-      body.appendChild(el('p', { class: 'res-sub', text: stars === 3 ? '완벽한 방어!' : stars === 2 ? '별 3개: 생명을 ' + Math.ceil(res.livesMax * 0.9) + ' 이상 남기기' : '별 2개: 생명을 ' + Math.ceil(res.livesMax * 0.4) + ' 이상 남기기' }));
+      head.appendChild(el('p', { class: 'res-sub', text: stars === 3 ? '완벽한 방어!' : stars === 2 ? '별 3개: 생명을 ' + Math.ceil(res.livesMax * 0.9) + ' 이상 남기기' : '별 2개: 생명을 ' + Math.ceil(res.livesMax * 0.4) + ' 이상 남기기' }));
       body.appendChild(el('div', { class: 'facts' },
         el('span', null, '남은 생명 ', el('b', { text: res.lives + ' / ' + res.livesMax })), el('span', null, '걸린 시간 ', el('b', { text: PK.fmtTime(res.time) })),
         el('span', null, '처치 ', el('b', { text: res.kills })), res.yielded ? el('span', null, '창을 내려놓은 적 ', el('b', { text: res.yielded })) : null, res.bonus ? el('span', null, '조기 호출 ', el('b', { text: '+' + res.bonus })) : null,
@@ -231,7 +238,7 @@
       if (last && !Save.data.ending) foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('엔딩 보기', 'primary big', leave(() => { toMap(); showEnding(); })));
       else foot.push(U.btn('다시 하기', 'ghost', retry), U.btn('지도', 'ghost', leave(() => toMap())), next ? U.btn('다음 판', 'primary big', leave(() => { toMap(next.id); openBriefing(next.id); })) : null);
     } else {
-      body.append(el('h2', { class: 'res-title', text: '패배' }), el('p', { class: 'res-sub', text: '웨이브 ' + res.wave + ' / ' + res.waves + '에서 길목이 뚫렸습니다.' }));
+      body.appendChild(el('div', { class: 'res-head' }, el('h2', { class: 'res-title', text: '패배' }), el('p', { class: 'res-sub', text: '웨이브 ' + res.wave + ' / ' + res.waves + '에서 길목이 뚫렸습니다.' })));
       if (out.xp) body.appendChild(xpBlock(res.heroId, out));
       const tips = el('ul', { class: 'news' });
       const free = Save.freeStars();

@@ -33,13 +33,13 @@
       ] },
 
       start: { name: '다시 갈라진 땅', end: '송악으로', after: 1, pages: [
-        { year: '828년', title: '바다를 지킨 장보고', map: { marks: [['cheonghae', '청해진', 'r'], ['seorabeol', '서라벌', 'l']] },
+        { year: '828년', title: '바다를 지킨 장보고', map: { at: { silla: [78, 58] }, marks: [['cheonghae', '청해진', 'r'], ['seorabeol', '서라벌', 'l']] },
           text: ['천문령에서 이긴 대조영은 발해를 세웠습니다. 남쪽에는 신라가, 북쪽에는 발해가 있었습니다.',
             '828년, 신라의 장보고가 청해진에서 바다를 지켰습니다. 그러나 임금 자리를 둘러싼 다툼에 휘말려 841년 무렵 목숨을 잃었습니다.'] },
-        { year: '9세기', title: '기우는 신라', map: { marks: [['seorabeol', '서라벌', 'l']] },
+        { year: '9세기', title: '기우는 신라', map: { at: { silla: [78, 58] }, marks: [['seorabeol', '서라벌', 'l']] },
           text: ['하나가 된 지 이백 해. 신라는 안에서부터 기울었습니다.',
             '도읍 서라벌의 힘은 약해지고, 고을마다 성을 쌓고 스스로 힘을 기른 사람들이 나타났습니다. 이런 사람들을 호족이라고 부릅니다.'] },
-        { year: '900 ~ 901년', title: '되살아난 두 이름', map: { own: three, names: { taebong: '후고구려' }, marks: [['wansan', '완산주', 'l'], ['songak', '송악', 'l']] },
+        { year: '900 ~ 901년', title: '되살아난 두 이름', map: { own: three, at: { taebong: [82, 50], hubaek: [66, 81], silla: [85, 64] }, names: { taebong: '후고구려' }, marks: [['wansan', '완산주', 'l'], ['songak', '송악', 'l']] },
           text: ['900년, 견훤이 완산주에서 후백제를 세웠습니다. 901년에는 궁예가 송악에서 후고구려를 세웠습니다.',
             '사라진 줄 알았던 백제와 고구려의 이름이 되살아났습니다. 땅은 다시 셋으로 갈라졌습니다.'] },
         { title: '다시 길목에 서다', who: ['wanggeon', 'gungye'],
@@ -49,7 +49,7 @@
       ] },
 
       ch1turn: { name: '왕건, 임금이 되다', end: '철원으로', after: 6, onClear: 6, pages: [
-        { year: '903 ~ 909년', title: '바다의 장수', map: { own: three, names: { taebong: '태봉' }, marks: [['naju', '나주', 'l'], ['songak', '송악', 'l']], arrows: [['songak', 'naju', 'taebong', [52, 62]]] },
+        { year: '903 ~ 909년', title: '바다의 장수', map: { own: three, at: { hubaek: [71, 66], silla: [88, 74] }, names: { taebong: '태봉' }, marks: [['naju', '나주', 'l'], ['songak', '송악', 'l']], arrows: [['songak', 'naju', 'taebong', [52, 62]]] },
           text: ['왕건은 궁예의 장수로 싸웠습니다. 903년 바닷길로 가서 나주를 얻었고, 906년에는 사화진에서 견훤의 군대와 여러 번 싸워 이겼습니다.',
             '909년에는 나주 앞바다에서 후백제의 배들을 불로 물리치고, 바다 도적의 우두머리 능창을 사로잡았습니다.'] },
         { title: '달라진 궁예', who: ['gungye'],
@@ -66,13 +66,13 @@
           text: ['왕건이 임금이 된 지 나흘째, 환선길이 쉰 명 남짓을 데리고 궁궐 안뜰로 뛰어들었습니다.',
             '환선길은 숨은 군사가 있다고 여겨 달아났고, 뒤쫓은 군사에게 붙잡혔습니다.'],
           note: '기록에는 환선길이 싸우지 않고 달아났다고 적혀 있습니다. 이 판의 큰 싸움은 게임이 그린 것입니다.' },
-        { year: '918년', title: '세 나라', map: { own: { b: 'hubaek', s: 'goryeo' }, marks: [['cheorwon', '철원', 'r'], ['wansan', '완산주', 'l'], ['seorabeol', '서라벌', 'l']] },
+        { year: '918년', title: '세 나라', map: { own: { b: 'hubaek', s: 'goryeo' }, at: { goryeo: [77, 53], hubaek: [66, 82], silla: [86, 63] }, marks: [['cheorwon', '철원', 'r'], ['wansan', '완산주', 'l'], ['seorabeol', '서라벌', 'l']] },
           text: ['이제 이 땅에는 왕건의 고려, 견훤의 후백제, 그리고 기울어 가는 신라가 있습니다.',
             '왕건의 가장 큰 맞수는 견훤입니다. 두 사람의 긴 싸움이 이제 시작됩니다.'] },
       ] },
 
       ch2start: { name: '견훤이 온다', end: '진례로', after: 7, pages: [
-        { year: '920년', title: '무너진 대야성', map: { own: { b: 'hubaek', s: 'goryeo' }, at: { hubaek: [67, 79], silla: [85, 62] }, marks: [['daeya', '대야성', 'd'], ['seorabeol', '서라벌', 'r'], ['wansan', '완산주', 'l']], arrows: [['wansan', 'daeya', 'hubaek']] },
+        { year: '920년', title: '무너진 대야성', map: { own: { b: 'hubaek', s: 'goryeo' }, at: { hubaek: [66, 84], silla: [85, 62] }, marks: [['daeya', '대야성', 'd'], ['seorabeol', '서라벌', 'r'], ['wansan', '완산주', 'l']], arrows: [['wansan', 'daeya', 'hubaek']] },
           text: ['고려가 선 지 두 해. 견훤이 군사를 몰아 신라의 대야성을 무너뜨렸습니다.',
             '견훤은 그대로 진례까지 밀고 들어왔습니다. 신라는 고려에 도와 달라고 했습니다.'],
           note: '대야성은 「모두의 픽셀왕국1」의 첫 싸움터였던 바로 그 성입니다.' },
@@ -82,7 +82,7 @@
       ] },
 
       ch2turn: { name: '서라벌이 무너지다', end: '공산으로', after: 12, onClear: 12, pages: [
-        { year: '924 ~ 927년', title: '밀고 밀리는 싸움', map: { own: { b: 'hubaek', s: 'goryeo' }, at: { hubaek: [67, 79], silla: [85, 62] }, marks: [['daeya', '대야성', 'd'], ['songak', '송악', 'l'], ['wansan', '완산주', 'l']] },
+        { year: '924 ~ 927년', title: '밀고 밀리는 싸움', map: { own: { b: 'hubaek', s: 'goryeo' }, at: { hubaek: [66, 84], silla: [85, 62] }, marks: [['daeya', '대야성', 'd'], ['songak', '송악', 'l'], ['wansan', '완산주', 'l']] },
           text: ['924년, 견훤은 아들 수미강과 양검을 보내 조물성을 쳤습니다. 고려 장수 애선이 목숨을 잃었지만, 성 사람들이 끝까지 지켜 냈습니다.',
             '925년에는 유금필이 후백제의 연산진을 쳐서 이겼습니다. 927년에는 고려군이 대야성을 깨뜨리고 장군 추허조를 사로잡았습니다.'] },
         { year: '927년', title: '서라벌이 무너지다', map: { own: { n: 'gone', b: 'hubaek', s: 'goryeo' }, at: { hubaek: [67, 79], silla: [84, 82] }, marks: [['seorabeol', '서라벌', 'r'], ['gongsan', '공산', 'u']], arrows: [['wansan', 'seorabeol', 'hubaek', [80, 78]]] },
