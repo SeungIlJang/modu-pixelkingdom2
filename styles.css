@@ -10,6 +10,10 @@ html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; touch-action: manipulation; }
 button:disabled { cursor: default; }
 canvas.ic, canvas.glyph { display: block; flex: none; }
+/* 그림의 외곽선은 검은색이라 어두운 칸에서는 묻힌다 — 메뉴의 그림 뒤에는 중간 밝기의 바탕을 깐다. 첫 화면에서는 그림이 길과 하늘 위에 서 있어 깔지 않는다 */
+canvas.ic { border-radius: 8px; background: #5a6a80; }
+.title-parade canvas.ic, .title-sky canvas.ic { border-radius: 0; background: none; }
+.title-sky canvas.ic { filter: drop-shadow(0 0 1px #93a3b8) drop-shadow(0 0 1px #93a3b8); }
 /* 앱(전체 화면)에서는 카메라 구멍과 둥근 모서리를 피해 안쪽에 그린다. 브라우저에서는 네 값 모두 0 이다.
    --safe-area-inset-* 은 앱(Capacitor)이 넣어 주는 값이고, env() 는 브라우저가 주는 값이다. */
 #app { position: fixed; overflow: hidden;
