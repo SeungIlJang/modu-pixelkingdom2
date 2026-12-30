@@ -78,18 +78,22 @@ enemyPx:{
     ]
   },
   hhawk:{
-    pal:{ o:'#141019', y:'#ffe08a', a:'#9a7b56' },
+    pal:{ o:'#141019', a:'#9a7b56', w:'#c49a6a', y:'#ffd23f' },
     rows:[
-      "..oo..........",
-      ".oaaooo.......",
-      "..oaaaaoo.....",
-      "...oaaaaaoo...",
-      "....oaaaaaaoo.",
-      "....ooaaaaoaao",
-      ".oooaaaaaaaayo",
-      "oaaaaaaaaaaoo.",
-      ".oooaaaaaaao..",
-      "....ooooooo..."
+      "o................o",
+      "ooo............ooo",
+      "owwoo........oowwo",
+      ".owwwo......owwwo.",
+      "oowwwwo....owwwwoo",
+      "..owwwwo..owwwwo..",
+      ".ooowwwoooowwwooo.",
+      "....oowoaaaooo....",
+      "......oaaoaoo.....",
+      "......oaaaayyo....",
+      ".....oaaaaooyo....",
+      "...ooaaaao..o.....",
+      "..oaaaooo.........",
+      "..ooo.oo.........."
     ]
   },
   sanggwi:{
