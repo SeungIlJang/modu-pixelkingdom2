@@ -58,7 +58,7 @@ npm run apk
 스토어용(AAB)은 출시 키가 있는 PC 에서 만듭니다. 저장소를 새로 받은 폴더라면 이 폴더(`app`)에서 차례로 합니다. `npm run setup` 을 건너뛰면 Android SDK 위치를 몰라 빌드가 멈춥니다. 서명 값(`android/keystore.properties`)은 `npm run aab` 전에 두면 됩니다.
 
 ```powershell
-npm install
+npm ci
 ```
 
 ```powershell
@@ -73,7 +73,7 @@ npm run aab
 
 - 서명 값은 `android/keystore.properties` 에 둡니다(다른 앱들과 같은 형식: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`). 이 파일과 키 저장소는 git 에 올라가지 않습니다. 파일이 없으면 서명 없이 빌드됩니다.
 - 새 버전을 올릴 때는 `android/app/build.gradle` 의 `versionCode` 를 올립니다.
-- 개인정보처리방침: `https://seungiljang.github.io/games/pixelkingdom2-privacy.html` 에 올릴 것입니다(아직 올리지 않음). 광고·결제·이용 통계가 없다고 적으므로, 그런 것을 앱에 넣게 되면 방침부터 고칩니다.
+- 개인정보처리방침: `https://seungiljang.github.io/games/pixelkingdom2-privacy.html` (games 저장소의 `pixelkingdom2-privacy.html`). 광고·결제·이용 통계가 없다고 적혀 있으므로, 그런 것을 앱에 넣게 되면 방침부터 고칩니다.
 - 스토어 글: 저장소의 `STORE-LISTING.md`. 글자 수는 게임 폴더에서 `npm run listing` 으로 봅니다.
 - 스토어 그림: 저장소의 `store/` 폴더에 있습니다. 스크린샷 8장(1920×1080), 기능 그래픽(1024×500), 아이콘(512×512). 게임 화면이 바뀌면 게임 폴더에서 `npm run store` 로 다시 찍습니다(Node 22 이상, Edge 나 Chrome 필요).
 

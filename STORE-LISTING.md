@@ -4,7 +4,7 @@
 - 버전: versionName `0.1.0` / versionCode `1` (`app/android/app/build.gradle`)
 - AAB: `app` 폴더에서 `npm run aab` → `app/android/app/build/outputs/bundle/release/app-release.aab` (자세한 것은 `app/BUILD.md`)
 - 그림: `store/pixelkingdom2-icon-512.png` · `store/pixelkingdom2-feature-1024x500.png` · `store/pixelkingdom2-shot1.png` ~ `shot8.png` (1920×1080, 가로). 화면이 바뀌면 `npm run store` 로 다시 찍는다.
-- 개인정보처리방침 URL: `https://seungiljang.github.io/games/pixelkingdom2-privacy.html` (아직 올리지 않음)
+- 개인정보처리방침 URL: `https://seungiljang.github.io/games/pixelkingdom2-privacy.html`
 - 빌드: OTA형(앱이 `seungiljang.github.io/games/pixelkingdom2/` 를 불러옴) → 게임 수정은 games 저장소에 올리면 바로 반영
 - 광고·결제·이용 통계: 없음. 게임 안 글은 한국어만 있음.
 - 이름: 아이콘 아래에는 짧게 「모두의픽국2」로 나온다(`app/package.json` 의 `launcherName`). 설정의 앱 목록에는 정식 이름이 나온다(`app/capacitor.config.json` 의 `appName`).
