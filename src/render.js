@@ -1147,17 +1147,17 @@
     el.className = 'ic';
     const c = el.getContext('2d');
     c.scale(d, d);
+    const es = kind === 'enemy' ? enemySprite(PK.ENEMIES[id]) : null;
+    const spr = kind === 'enemy' ? es && es.sp : sprite(kind === 'tower' ? 'towerPx' : kind === 'castle' ? 'castlePx' : 'unitPx', kind === 'soldier' ? (TROOPS.indexOf(id) >= 0 ? id : 'gunsa') : id);
+    if (spr) { // 그림이 있으면 칸에 맞춰 넣는다
+      const f = Math.min((size * 0.92) / spr.w, (size * 0.92) / spr.h, 3);
+      c.imageSmoothingEnabled = false; c.drawImage(spr.cv, (size - spr.w * f) / 2, (size - spr.h * f) / 2, spr.w * f, spr.h * f);
+      return el;
+    }
     if (kind === 'castle') { // 호족의 성(id = 편)
       const s = size / 74;
       c.translate(size / 2, size / 2 + 12 * s); c.scale(s, s);
       drawCastle(c, { x: 0, y: 0, side: id }, 0, true);
-      return el;
-    }
-    const es = kind === 'enemy' ? enemySprite(PK.ENEMIES[id]) : null;
-    const spr = kind === 'enemy' ? es && es.sp : sprite(kind === 'tower' ? 'towerPx' : 'unitPx', kind === 'soldier' ? (TROOPS.indexOf(id) >= 0 ? id : 'gunsa') : id);
-    if (spr) { // 그림이 있으면 칸에 맞춰 넣는다
-      const f = Math.min((size * 0.92) / spr.w, (size * 0.92) / spr.h, 3);
-      c.imageSmoothingEnabled = false; c.drawImage(spr.cv, (size - spr.w * f) / 2, (size - spr.h * f) / 2, spr.w * f, spr.h * f);
       return el;
     }
     if (kind === 'enemy') {
