@@ -18,11 +18,12 @@ npm run deploy
 
 - 서비스 워커가 네트워크를 먼저 보고, 안 되면 저장해 둔 것을 씁니다. 한 번 켠 뒤에는 인터넷 없이도 열립니다.
 - 처음 켤 때는 인터넷이 필요합니다.
+- 뒤로 가기는 게임(`index.html`, `src/main.js` 의 `PK.onBack`)이 맡습니다: 창 닫기 → 싸움 중이면 일시정지 → 지도에서는 첫 화면 → 첫 화면에서는 한 번 더 눌러 끄기. 이 동작도 게임 쪽이라 APK 없이 고칠 수 있습니다. 다만 뒤로 가기를 게임에 전해 주는 것은 앱에 든 `@capacitor/app` 플러그인이라, 이 플러그인이 없는 옛 APK(0.1.0)에서는 동작하지 않습니다.
 - 소스 저장소는 `https://github.com/SeungIlJang/modu-pixelkingdom2` 입니다. games 저장소의 `ota-sources.json`(GitHub 의 소스 저장소와 견주는 검사가 읽는 목록)에는 아직 적지 않았습니다.
 
 ## APK 를 다시 만들어야 할 때
 
-앱 이름·아이콘·읽어 올 주소·화면 방향 같은 앱 쪽 설정이나 Capacitor 버전을 바꿨을 때뿐입니다.
+앱 이름·아이콘·읽어 올 주소·화면 방향 같은 앱 쪽 설정이나 Capacitor 버전·플러그인을 바꿨을 때뿐입니다.
 
 필요한 것: Node 22 이상, JDK 21, Android SDK(플랫폼 36).
 
@@ -46,7 +47,7 @@ npm run setup
 npm run apk
 ```
 
-결과물: 이 폴더의 `pixelkingdom2-v<버전>c<versionCode>-debug.apk` (예: `pixelkingdom2-v0.1.0c1-debug.apk`)
+결과물: 이 폴더의 `pixelkingdom2-v<버전>c<versionCode>-debug.apk` (예: `pixelkingdom2-v1.0.0c2-debug.apk`)
 
 - 영문 이름은 `package.json` 의 `config.apkName`, 버전은 `package.json` 의 `version`(`npm run setup` 이 `versionName` 에 넣음), `versionCode` 는 `android/app/build.gradle` 에서 올립니다.
 - 앱 쪽을 바꾸지 않았으면 다시 빌드해도 같은 APK 가 나옵니다(게임은 사이트에서 읽어 오므로).
@@ -81,7 +82,7 @@ npm run aab
 
 ```
 capacitor.config.json   앱 ID, 이름, 읽어 올 주소
-offline.html            게임을 못 불러왔을 때의 화면(원본)
+offline.html            게임을 못 불러왔을 때의 화면(원본). 뒤로 가기를 누르면 앱을 끈다
 tools/make-www.js       offline.html → www/index.html
 tools/setup-android.js  android/ 에 이 앱의 설정을 입힌다
 tools/gradle.js         android/ 의 Gradle 래퍼를 돌린다

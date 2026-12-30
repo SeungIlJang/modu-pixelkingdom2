@@ -1,7 +1,7 @@
 /*
  * name-apk.js — 방금 만든 APK 를 영문 이름과 버전이 붙은 파일로 꺼내 놓는다.
  *
- *   app/<이름>-v<버전>c<versionCode>-debug.apk      예) pixelkingdom2-v0.1.0c1-debug.apk
+ *   app/<이름>-v<버전>c<versionCode>-debug.apk      예) pixelkingdom2-v1.0.0c2-debug.apk
  *
  *   이름은 package.json 의 config.apkName, 버전은 Gradle 이 빌드하며 남긴 output-metadata.json 에서 읽는다
  *   (build.gradle 을 다시 해석하지 않는다 — 실제로 만들어진 APK 의 값이다).

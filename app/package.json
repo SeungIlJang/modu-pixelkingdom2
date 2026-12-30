@@ -1,6 +1,6 @@
 {
   "name": "pixel-kingdom2-app",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "launcherName": "모두의픽국2",
   "private": true,
   "description": "모두의 픽셀왕국2-고려건국 — Capacitor Android 래퍼 (OTA: 앱은 사이트를 읽어 온다)",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
+    "@capacitor/app": "^8.1.3",
     "@capacitor/core": "^8.5.3"
   },
   "devDependencies": {

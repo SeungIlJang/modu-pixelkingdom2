@@ -1,7 +1,7 @@
 # 모두의 픽셀왕국2-고려건국 — Play 스토어 등록 문구
 
 - 패키지명: `com.moduseries.pixelkingdom2` · 퍼블리셔: 모두의시리즈 · 카테고리: 게임 > 전략
-- 버전: versionName `0.1.0` / versionCode `1` (`app/android/app/build.gradle`)
+- 버전: versionName `1.0.0` / versionCode `2` (`app/android/app/build.gradle`)
 - AAB: `app` 폴더에서 `npm run aab` → `app/android/app/build/outputs/bundle/release/app-release.aab` (자세한 것은 `app/BUILD.md`)
 - 그림: `store/pixelkingdom2-icon-512.png` · `store/pixelkingdom2-feature-1024x500.png` · `store/pixelkingdom2-shot1.png` ~ `shot8.png` (1920×1080, 가로). 화면이 바뀌면 `npm run store` 로 다시 찍는다.
 - 개인정보처리방침 URL: `https://seungiljang.github.io/games/pixelkingdom2-privacy.html`
