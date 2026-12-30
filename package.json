@@ -14,6 +14,8 @@
     "art": "node tools/buildart.js",
     "prompts": "node tools/makeprompts.js",
     "icons": "node tools/make-icons.js",
+    "store": "node tools/make-store.js",
+    "listing": "node tools/check-listing.js",
     "dist": "node tools/build-dist.js",
     "deploy": "node tools/build-dist.js && node tools/deploy-ota.js"
   }
